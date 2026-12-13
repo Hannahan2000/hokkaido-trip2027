@@ -27,7 +27,7 @@ export class LedgerComponent implements OnInit, OnDestroy {
   dateOptions = ['行前預約', '03/05', '03/06', '03/07', '03/08', '03/09', '03/10', '03/11', '03/12', '03/13'];
 
   categories: { key: CategoryType; label: string; icon: string; color: string }[] = [
-    { key: 'food', label: '吃的', icon: '🍽️', color: '#003153' },     // 普魯士藍
+    { key: 'food', label: '吃的', icon: '🍽️', color: '#38bdf8' },     // 普魯士藍
     { key: 'shopping', label: '購物', icon: '🛍️', color: '#1d5b84' }, // 鋼鐵藍
     { key: 'hotel', label: '住宿', icon: '🏨', color: '#3b82a6' },    // 冰海藍
     { key: 'flight', label: '機票', icon: '✈️', color: '#6ba3be' },   // 霧藍
