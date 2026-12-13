@@ -62,21 +62,20 @@
 
   <!-- 4. 底部導覽列（點擊切換頁面時會自動把帳本滑回去） -->
   <nav (click)="setLedger(false)"
-      [class.ledger-open]="isLedgerOpen"
-       class="fixed bottom-0 w-full text-white border-t pb-safe shadow-[0_-4px_10px_rgba(0,0,0,0.05)] z-50"
-       style="border-radius: 8px 8px 0 0; transition: transform 0.8s cubic-bezier(0.2,0.8,0.2,1), background-color 0.38s ease, border-color 0.38s ease;"
+       [class.ledger-open]="isLedgerOpen"
+       class="fixed bottom-0 w-full text-white shadow-[0_-4px_10px_rgba(0,0,0,0.05)] z-50"
+       style="border-radius: 14px 14px 0 0; padding-bottom: 16px; transition: transform 0.8s cubic-bezier(0.2,0.8,0.2,1), background-color 0.38s ease;"
        [style.background-color]="isLedgerOpen ? '#003153' : '#60a5fa'"
-       [style.border-top-color]="isLedgerOpen ? 'rgba(255,255,255,0.12)' : '#93c5fd'"
        [ngClass]="{
          'translate-y-full': isSplash,
          'translate-y-0': !isSplash
        }">
-    <div class="flex justify-around items-center h-16 px-2 text-sm font-medium whitespace-nowrap">
-      <a routerLink="/flight" routerLinkActive="active-tab" class="nav-item">航班✈️</a>
-      <a routerLink="/hotel" routerLinkActive="active-tab" class="nav-item">飯店🏨</a>
-      <a routerLink="/itinerary" routerLinkActive="active-tab" class="nav-item">行程🗓️</a>
-      <a routerLink="/checklist" routerLinkActive="active-tab" class="nav-item">物品☑️</a>
-      <a routerLink="/memo" routerLinkActive="active-tab" class="nav-item">備忘錄📝</a>
+    <div class="flex justify-around items-center h-14 px-2 text-sm font-medium whitespace-nowrap">
+      <button type="button" routerLink="/flight" routerLinkActive="active-tab" class="nav-item">航班✈️</button>
+      <button type="button" routerLink="/hotel" routerLinkActive="active-tab" class="nav-item">飯店🏨</button>
+      <button type="button" routerLink="/itinerary" routerLinkActive="active-tab" class="nav-item">行程🗓️</button>
+      <button type="button" routerLink="/checklist" routerLinkActive="active-tab" class="nav-item">物品☑️</button>
+      <button type="button" routerLink="/memo" routerLinkActive="active-tab" class="nav-item">備忘錄📝</button>
     </div>
   </nav>
 
