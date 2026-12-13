@@ -24,37 +24,50 @@
 </div>
 
 <!-- ============================================== -->
-<!-- 2. 半透明黑幕遮罩 (獨立放在最外層) -->
+<!-- 2. 半透明黑幕遮罩 (z-[60] 蓋過底部導覽列) -->
 <!-- ============================================== -->
 <div *ngIf="selectedHotel"
-     class="fixed inset-0 bg-black/40 z-50 transition-opacity duration-300"
+     class="fixed inset-0 bg-black/40 z-[60] transition-opacity duration-300"
      [ngClass]="{'opacity-100': isSheetOpen, 'opacity-0': !isSheetOpen}"
      (click)="closeDetail()">
 </div>
 
 <!-- ============================================== -->
-<!-- 3. 由下方滑出的白色面板 (獨立放在最外層) -->
+<!-- 3. 由下方滑出的白色面板 (降到 82vh + 固定標題列與關閉鈕) -->
 <!-- ============================================== -->
 <div *ngIf="selectedHotel"
-     class="fixed bottom-0 left-0 w-full bg-white rounded-t-3xl z-50 shadow-2xl transition-transform duration-300 ease-out flex flex-col max-h-[85vh]"
+     class="fixed bottom-0 left-0 w-full bg-white rounded-t-3xl z-[70] shadow-2xl transition-transform duration-300 ease-out flex flex-col max-h-[82vh]"
      [ngClass]="{'translate-y-0': isSheetOpen, 'translate-y-full': !isSheetOpen}">
 
   <!-- 頂部防滑把手 -->
-  <div class="w-full shrink-0 flex justify-center pt-4 pb-3" (click)="closeDetail()" (touchstart)="onTouchStart($event)" (touchend)="onTouchEnd($event)">
+  <div class="w-full shrink-0 flex justify-center pt-3 pb-2 cursor-pointer"
+       (click)="closeDetail()"
+       (touchstart)="onTouchStart($event)"
+       (touchend)="onTouchEnd($event)">
     <div class="w-12 h-1.5 bg-slate-200 rounded-full"></div>
   </div>
 
-  <!-- 面板詳細內容區塊 (加入 pb-24 確保最下方按鈕不會被 Navbar 遮住) -->
-  <div class="flex-1 overflow-y-auto px-5 pb-24">
+  <!-- 固定標題列（隨時可點右上角 X 關閉） -->
+  <div class="shrink-0 flex justify-between items-center gap-3 px-5 pb-3 border-b border-slate-100">
+    <h2 class="text-lg font-bold text-slate-800 truncate">{{ selectedHotel.name }}</h2>
+    <button type="button" (click)="closeDetail()"
+            class="w-8 h-8 shrink-0 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center active:scale-90 transition-transform">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path>
+      </svg>
+    </button>
+  </div>
+
+  <!-- 面板詳細內容區塊 -->
+  <div class="flex-1 overflow-y-auto px-5 pt-4 pb-24">
 
     <!-- 飯店大圖 -->
     <div class="w-full h-48 rounded-md overflow-hidden mb-4 relative shrink-0 bg-slate-100">
       <img [src]="selectedHotel.img" class="absolute inset-0 w-full h-full object-cover" alt="hotel detail">
     </div>
 
-    <!-- 標題與特色 -->
-    <h2 class="text-xl font-bold text-slate-800 mb-1">{{ selectedHotel.name }}</h2>
-    <p class="text-sm text-blue-300 font-medium mb-4">{{ selectedHotel.note }}</p>
+    <!-- 特色說明 -->
+    <p *ngIf="selectedHotel.note" class="text-sm text-blue-400 font-medium mb-4">{{ selectedHotel.note }}</p>
 
     <!-- 資訊卡 -->
     <div class="space-y-3 bg-slate-50 rounded-md p-4 border border-slate-100 mb-6">
@@ -100,7 +113,7 @@
       </div>
     </div>
 
-  <div *ngIf="selectedHotel.iframeUrl" class="w-full h-48 rounded-md overflow-hidden mb-4 border border-slate-200 bg-slate-100 relative shrink-0">
+    <div *ngIf="selectedHotel.iframeUrl" class="w-full h-48 rounded-md overflow-hidden mb-4 border border-slate-200 bg-slate-100 relative shrink-0">
       <iframe
         [src]="getSafeUrl(selectedHotel.iframeUrl)"
         width="100%"
@@ -113,10 +126,11 @@
       </iframe>
     </div>
 
-    <!-- 2. Google Map 按鈕 (放在 iframe 的下方) -->
+    <!-- Google Map 按鈕 -->
     <a [href]="selectedHotel.mapUrl" target="_blank"
        class="w-full bg-blue-300 text-white rounded-md py-3.5 flex justify-center items-center gap-2 font-bold shadow-md shadow-blue-300/30 active:scale-[0.98] transition-transform">
       🗺️ 開啟 Google Maps 導航
     </a>
 
+  </div>
 </div>
