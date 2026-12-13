@@ -1,0 +1,342 @@
+<div class="space-y-4 text-white relative">
+
+  <!-- 頂部標題與身分切換 -->
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <button type="button" (click)="close.emit()"
+              class="p-1.5 ledger-hover-white active:scale-95" title="收合帳本">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+        </svg>
+      </button>
+      <h2 class="text-white font-bold text-lg flex items-center gap-1.5">💰 旅遊帳本</h2>
+    </div>
+
+    <!-- 右上角身分按鈕：白字 + hover 變白底 -->
+    <button (click)="showIdentityModal = true"
+            class="text-xs px-3 py-1.5 font-bold ledger-hover-white active:scale-95">
+      👤 {{ currentUser || '選身分' }} ▾
+    </button>
+  </div>
+
+  <!-- 四個子分頁切換列 -->
+  <div class="grid grid-cols-4 gap-1 p-1 ledger-tab-bar">
+    <button (click)="activeTab = 'add'" [ngClass]="activeTab === 'add' ? 'ledger-tab-active' : 'ledger-tab-idle'"
+            class="py-2 text-xs">➕ {{ editingId ? '編輯' : '新增' }}</button>
+    <button (click)="activeTab = 'list'" [ngClass]="activeTab === 'list' ? 'ledger-tab-active' : 'ledger-tab-idle'"
+            class="py-2 text-xs">📋 明細</button>
+    <button (click)="activeTab = 'settle'" [ngClass]="activeTab === 'settle' ? 'ledger-tab-active' : 'ledger-tab-idle'"
+            class="py-2 text-xs">⚖️ 結算</button>
+    <button (click)="activeTab = 'chart'" [ngClass]="activeTab === 'chart' ? 'ledger-tab-active' : 'ledger-tab-idle'"
+            class="py-2 text-xs">📊 圖表</button>
+  </div>
+
+  <!-- ================= 1. 新增 / 編輯分頁 ================= -->
+  <div *ngIf="activeTab === 'add'" class="ledger-card p-4 space-y-4">
+    <!-- 項目名稱與日期 -->
+    <div class="grid grid-cols-3 gap-2">
+      <div class="col-span-2">
+        <label class="text-xs text-slate-300 block mb-1">消費項目</label>
+        <input [(ngModel)]="form.title" placeholder="例如：奧芝商店湯咖哩"
+               class="w-full ledger-input px-3 py-2 text-sm">
+      </div>
+      <div>
+        <label class="text-xs text-slate-300 block mb-1">日期</label>
+        <select [(ngModel)]="form.date" class="w-full ledger-input px-2 py-2 text-sm">
+          <option *ngFor="let d of dateOptions" [value]="d">{{ d }}</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 分類 -->
+    <div>
+      <label class="text-xs text-slate-300 block mb-1.5">分類</label>
+      <div class="grid grid-cols-3 gap-2">
+        <button *ngFor="let c of categories" type="button" (click)="form.category = c.key"
+                [ngClass]="form.category === c.key ? 'ledger-btn-active' : 'ledger-btn-idle'"
+                class="py-2 px-2 text-xs flex items-center justify-center gap-1">
+          <span>{{ c.icon }}</span> {{ c.label }}
+        </button>
+      </div>
+    </div>
+
+    <!-- 幣別與金額 -->
+    <div class="grid grid-cols-3 gap-2">
+      <div>
+        <label class="text-xs text-slate-300 block mb-1">幣別</label>
+        <div class="flex overflow-hidden" style="border-radius: 8px; border: 1px solid rgba(255,255,255,0.18);">
+          <button *ngFor="let cur of ['JPY', 'TWD']" type="button"
+                  (click)="onCurrencyChange($any(cur))"
+                  [ngClass]="form.currency === cur ? 'ledger-curr-active' : 'ledger-curr-idle'"
+                  class="flex-1 py-2 text-[11px] font-bold">{{ cur }}</button>
+        </div>
+      </div>
+      <div class="col-span-2">
+        <label class="text-xs text-slate-300 block mb-1">結帳金額 ({{ form.currency }})</label>
+        <input type="number" [(ngModel)]="form.amount" (ngModelChange)="onFirstCustomShareChange()" placeholder="0"
+               class="w-full ledger-input px-3 py-2 text-sm font-bold">
+      </div>
+    </div>
+
+    <!-- 展開退稅 / 手續費 / 匯率 -->
+    <div>
+      <button type="button" (click)="showExtraFields = !showExtraFields"
+              class="text-xs text-white font-medium flex items-center gap-1 opacity-90 hover:opacity-100">
+        {{ showExtraFields ? '▾ 收合退稅 / 手續費 / 匯率' : '▸ 填寫退稅、手續費或調整匯率' }}
+      </button>
+      <div *ngIf="showExtraFields" class="grid grid-cols-3 gap-2 mt-2 p-3"
+           style="background-color: #00223b; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12);">
+        <div>
+          <label class="text-[11px] text-slate-300 block mb-1">退稅 (-{{ form.currency }})</label>
+          <input type="number" [(ngModel)]="form.taxRefund" placeholder="0" class="w-full ledger-input px-2 py-1.5 text-xs">
+        </div>
+        <div>
+          <label class="text-[11px] text-slate-300 block mb-1">手續費 (+{{ form.currency }})</label>
+          <input type="number" [(ngModel)]="form.fee" placeholder="0" class="w-full ledger-input px-2 py-1.5 text-xs">
+        </div>
+        <div>
+          <label class="text-[11px] text-slate-300 block mb-1">匯率</label>
+          <input type="number" step="0.001" [(ngModel)]="form.exchangeRate" class="w-full ledger-input px-2 py-1.5 text-xs">
+        </div>
+      </div>
+    </div>
+
+    <!-- 付款人 -->
+    <div>
+      <label class="text-xs text-slate-300 block mb-1.5">誰先付的</label>
+      <div class="grid grid-cols-2 gap-2">
+        <button *ngFor="let m of members" type="button" (click)="form.payer = m"
+                [ngClass]="form.payer === m ? 'ledger-btn-active' : 'ledger-btn-idle'"
+                class="py-2 text-xs">{{ m }}</button>
+      </div>
+    </div>
+
+    <!-- 分帳模式 -->
+    <div>
+      <label class="text-xs text-slate-300 block mb-1.5">分帳方式</label>
+      <div class="grid grid-cols-4 gap-1.5">
+        <button *ngFor="let mode of [{k:'equal',l:'平分'},{k:'advance',l:'代墊'},{k:'self',l:'付自己'},{k:'custom',l:'不等額'}]"
+                type="button" (click)="form.splitMode = $any(mode.k)"
+                [ngClass]="form.splitMode === mode.k ? 'ledger-btn-active' : 'ledger-btn-idle'"
+                class="py-2 text-xs">{{ mode.l }}</button>
+      </div>
+
+      <!-- 不等額輸入區 -->
+      <div *ngIf="form.splitMode === 'custom'" class="mt-2 p-3 space-y-2"
+           style="background-color: #00223b; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2);">
+        <p class="text-[11px] text-white">填入各自購買的 {{ form.currency }} 原幣金額（退稅/手續費將依比例自動分攤）：</p>
+        <div class="grid grid-cols-2 gap-2">
+          <div *ngFor="let m of members; let i = index">
+            <label class="text-[11px] text-slate-300 block mb-0.5">{{ m }}</label>
+            <input type="number" [(ngModel)]="form.customShares[m]"
+                   (ngModelChange)="i === 0 ? onFirstCustomShareChange() : null"
+                   class="w-full ledger-input px-2 py-1.5 text-xs">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 備註 -->
+    <div>
+      <label class="text-xs text-slate-300 block mb-1">備註（選填）</label>
+      <input [(ngModel)]="form.note" placeholder="刷卡 / 現金 / 備註..."
+             class="w-full ledger-input px-3 py-2 text-xs">
+    </div>
+
+    <!-- 試算提示與儲存按鈕 -->
+    <div class="pt-3 flex items-center justify-between" style="border-top: 1px solid rgba(255,255,255,0.12);">
+      <div class="text-xs text-slate-300">
+        折合台幣：<b class="text-base text-white">NT$ {{ getNetTwd({ amount: form.amount || 0, taxRefund: form.taxRefund || 0, fee: form.fee || 0, exchangeRate: form.exchangeRate }) | number }}</b>
+      </div>
+      <div class="flex gap-2">
+        <button *ngIf="editingId" type="button" (click)="resetForm()"
+                class="px-3 py-2 text-xs ledger-btn-idle">取消</button>
+        <button type="button" (click)="submitForm()"
+                class="px-5 py-2 text-xs ledger-btn-active shadow-sm active:scale-95">
+          {{ editingId ? '更新帳目' : '儲存同步' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 2. 明細分頁 ================= -->
+  <div *ngIf="activeTab === 'list'" class="space-y-3">
+    <!-- 分類篩選 -->
+    <div class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+      <button (click)="filterCategory = 'all'"
+              [ngClass]="filterCategory === 'all' ? 'ledger-btn-active' : 'ledger-btn-idle'"
+              class="px-3 py-1 text-xs whitespace-nowrap">全部</button>
+      <button *ngFor="let c of categories" (click)="filterCategory = c.key"
+              [ngClass]="filterCategory === c.key ? 'ledger-btn-active' : 'ledger-btn-idle'"
+              class="px-3 py-1 text-xs whitespace-nowrap">{{ c.icon }} {{ c.label }}</button>
+    </div>
+
+    <div *ngIf="groupedExpenses.length === 0" class="text-center py-12 text-slate-300 text-sm">
+      還沒有帳目，點左上角「➕ 新增」記第一筆吧！
+    </div>
+
+    <!-- 依日期分組卡片 -->
+    <div *ngFor="let group of groupedExpenses" class="space-y-2">
+      <div class="flex justify-between items-center px-1">
+        <span class="text-xs font-bold text-white">{{ group.date }}</span>
+        <span class="text-[11px] text-slate-300">小計 NT$ {{ group.dayTotalTwd | number }}</span>
+      </div>
+
+      <div *ngFor="let exp of group.items" (click)="editExpense(exp)"
+           class="ledger-card p-3.5 flex items-center justify-between active:scale-[0.99] transition-transform cursor-pointer">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 flex items-center justify-center text-base shrink-0"
+               style="background-color: #001b2e; border-radius: 8px;">
+            {{ getCategoryInfo(exp.category).icon }}
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-white truncate">{{ exp.title }}</p>
+            <div class="flex items-center gap-1.5 text-[11px] mt-0.5">
+              <span class="px-1.5 py-0.5 rounded font-medium text-white" style="background-color: rgba(255,255,255,0.16);">{{ exp.payer }}付</span>
+              <span class="px-1.5 py-0.5 rounded text-slate-200" style="background-color: rgba(255,255,255,0.08);">{{ getSplitLabel(exp.splitMode) }}</span>
+              <span *ngIf="exp.taxRefund" class="text-white font-medium">退稅</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="text-right">
+            <p class="text-sm font-bold text-white">NT$ {{ getNetTwd(exp) | number }}</p>
+            <p *ngIf="exp.currency !== 'TWD'" class="text-[10px] text-slate-300">{{ exp.currency }} {{ exp.amount | number }}</p>
+          </div>
+          <button (click)="askDelete(exp, $event)" class="p-1 text-slate-300 hover:text-white">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 3. 結算分頁 ================= -->
+  <div *ngIf="activeTab === 'settle'" class="space-y-4">
+    <div class="ledger-settle-hero text-white p-5 shadow-md text-center">
+      <p class="text-xs text-slate-200 mb-1">目前結算結果</p>
+      <div *ngIf="settlementResult; else settledAll">
+        <p class="text-sm font-medium">{{ settlementResult.from }} 應轉帳給 {{ settlementResult.to }}</p>
+        <p class="text-3xl font-bold mt-1 tracking-tight text-white">NT$ {{ settlementResult.amount | number }}</p>
+      </div>
+      <ng-template #settledAll>
+        <p class="text-xl font-bold mt-1">🎉 目前已兩清！</p>
+      </ng-template>
+      <button (click)="copySettlementText()"
+              class="mt-3 ledger-btn-active text-xs px-4 py-1.5 shadow-sm active:scale-95">
+        {{ copiedToast ? '✅ 已複製到剪貼簿' : '📋 複製結算文字貼 LINE' }}
+      </button>
+    </div>
+
+<div *ngFor="let stat of memberStats" class="ledger-card overflow-hidden">
+      <!-- 頂部摘要列 -->
+      <div (click)="expandedMember = expandedMember === stat.name ? null : stat.name"
+           class="p-4 flex items-center justify-between cursor-pointer">
+        <div>
+          <p class="font-bold text-white text-base">{{ stat.name }}</p>
+          <p class="text-xs text-slate-300 mt-0.5">
+            <ng-container *ngIf="stat.balance > 0">應收</ng-container>
+            <ng-container *ngIf="stat.balance < 0">應付</ng-container>
+            <ng-container *ngIf="stat.balance === 0">已兩清</ng-container>
+            · 點擊查看 {{ stat.detailItems.length }} 個細項
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-base"
+                [style.color]="stat.balance > 0 ? '#4ade80' : (stat.balance < 0 ? '#fb7185' : '#ffffff')">
+            {{ stat.balance > 0 ? '+' : '' }}{{ stat.balance | number }}
+          </span>
+          <span class="text-slate-300 text-xs">{{ expandedMember === stat.name ? '▴' : '▾' }}</span>
+        </div>
+      </div>
+
+      <!-- 展開細項（每一筆的正負數加起來＝上方餘額） -->
+      <div *ngIf="expandedMember === stat.name" class="px-4 py-3 space-y-3"
+           style="background-color: #001b2e; border-top: 1px solid rgba(255,255,255,0.1);">
+
+        <div *ngIf="stat.detailItems.length === 0" class="text-xs text-slate-400">尚無分帳紀錄</div>
+
+        <div *ngFor="let item of stat.detailItems" class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-white truncate">{{ item.exp.title }}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">
+              {{ item.exp.date }} · {{ item.exp.payer }} 付款 ({{ getSplitLabel(item.exp.splitMode) }})
+            </p>
+          </div>
+          <span class="text-xs font-bold shrink-0"
+                [style.color]="item.effect > 0 ? '#4ade80' : '#fb7185'">
+            {{ item.effect > 0 ? '+' : '' }}{{ item.effect | number }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 4. 圖表分頁 ================= -->
+  <div *ngIf="activeTab === 'chart'" class="space-y-4">
+    <div class="flex justify-center">
+      <div class="inline-flex p-1 ledger-tab-bar">
+        <button (click)="chartScope = 'total'"
+                [ngClass]="chartScope === 'total' ? 'ledger-tab-active' : 'ledger-tab-idle'"
+                class="px-4 py-1.5 text-xs">整趟總計</button>
+        <button (click)="chartScope = 'personal'"
+                [ngClass]="chartScope === 'personal' ? 'ledger-tab-active' : 'ledger-tab-idle'"
+                class="px-4 py-1.5 text-xs">{{ currentUser || members[0] }} 實際花費</button>
+      </div>
+    </div>
+
+    <!-- 甜甜圈圓餅圖卡片 -->
+    <div class="ledger-card p-6 flex flex-col items-center">
+      <div class="relative w-44 h-44 rounded-full flex items-center justify-center"
+           [style.background]="pieChartStyle">
+        <div class="w-28 h-28 rounded-full flex flex-col items-center justify-center"
+             style="background-color: #003153;">
+          <span class="text-[10px] text-slate-300">{{ chartScope === 'total' ? '總花費' : '個人實付' }}</span>
+          <span class="text-base font-bold text-white mt-0.5">NT$ {{ chartTotalTwd | number }}</span>
+        </div>
+      </div>
+
+      <div class="w-full mt-6 space-y-3">
+        <div *ngFor="let c of chartBreakdown" class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="font-medium text-white">{{ c.icon }} {{ c.label }}</span>
+            <span class="text-white font-bold">NT$ {{ c.sum | number }} <span class="text-slate-300 font-normal">({{ c.percent }}%)</span></span>
+          </div>
+          <div class="w-full h-2 rounded-full overflow-hidden" style="background-color: #001b2e;">
+            <div class="h-full rounded-full transition-all duration-500" [style.width.%]="c.percent" [style.background-color]="c.color"></div>
+          </div>
+        </div>
+        <div *ngIf="chartBreakdown.length === 0" class="text-center text-xs text-slate-300 py-2">尚無消費資料</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 第一次進入時的「我是誰」選擇彈窗（選項底色改白） -->
+<div *ngIf="showIdentityModal" class="fixed inset-0 z-[100] flex items-center justify-center px-4">
+  <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+  <div class="relative ledger-card w-full max-w-[280px] p-6 text-center shadow-2xl">
+    <h3 class="text-base font-bold text-white mb-1">請問你是哪一位？</h3>
+    <p class="text-xs text-slate-300 mb-4">選擇後會記在這支手機裡，記帳與個人圖表會自動帶入你的身分</p>
+    <div class="space-y-2">
+      <button *ngFor="let m of members" (click)="selectIdentity(m)"
+              class="w-full py-2.5 ledger-btn-active text-sm active:scale-95 transition-all">
+        {{ m }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 共用刪除警告彈窗 -->
+<app-confirm-modal
+  [isOpen]="modalConfig.isOpen"
+  [title]="modalConfig.title"
+  [message]="modalConfig.message"
+  [confirmText]="modalConfig.confirmText"
+  (cancel)="closeModal()"
+  (confirm)="executeDelete()">
+</app-confirm-modal>

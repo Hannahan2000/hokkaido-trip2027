@@ -1,0 +1,123 @@
+.bg-prussian {
+  background-color: #003153;
+}
+.bg-prussian-gradient {
+  background: linear-gradient(135deg, #003153 0%, #004b7a 60%, #001f35 100%);
+}
+.bg-prussian-soft {
+  background-color: #edf3f7;
+}
+.text-prussian {
+  color: #003153;
+}
+.border-prussian {
+  border-color: #003153;
+}
+.border-prussian-soft {
+  border-color: #c8dae6;
+}
+.ledger-card {
+  background-color: #003153;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+}
+
+.ledger-input {
+  background-color: #001b2e;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+  border-radius: 8px;
+  outline: none;
+  &::placeholder {
+    color: #94a3b8;
+  }
+  &:focus {
+    border-color: #ffffff;
+  }
+  option {
+    background-color: #00223b;
+    color: #f8fafc;
+  }
+}
+
+.ledger-tab-bar {
+  background-color: #001b2e;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+.ledger-tab-active {
+  background-color: #ffffff;
+  color: #003153;
+  font-weight: 700;
+  border-radius: 8px;
+}
+
+.ledger-tab-idle {
+  color: rgba(255, 255, 255, 0.8);
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  &:hover {
+    background-color: #ffffff;
+    color: #003153;
+  }
+}
+
+/* 選取狀態：純白底 + 普魯士藍字 */
+.ledger-btn-active {
+  background-color: #ffffff;
+  color: #003153;
+  font-weight: 700;
+  border: 1px solid #ffffff;
+  border-radius: 8px;
+}
+
+/* 未選取狀態：hover 一律變白底藍字 */
+.ledger-btn-idle {
+  background-color: #001b2e;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  &:hover {
+    background-color: #ffffff;
+    color: #003153;
+    border-color: #ffffff;
+  }
+}
+
+/* 頂部返回鈕、身分切換鈕等通用 hover 變白 */
+.ledger-hover-white {
+  background-color: #003153;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  &:hover {
+    background-color: #ffffff;
+    color: #003153;
+    border-color: #ffffff;
+  }
+}
+
+/* 幣別按鈕未選取時 hover 變白 */
+.ledger-curr-idle {
+  background-color: #001b2e;
+  color: #ffffff;
+  transition: all 0.2s ease;
+  &:hover {
+    background-color: #ffffff;
+    color: #003153;
+  }
+}
+
+.ledger-curr-active {
+  background-color: #ffffff;
+  color: #003153;
+}
+
+.ledger-settle-hero {
+  background: linear-gradient(135deg, #004675 0%, #003153 60%, #001b2e 100%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+}

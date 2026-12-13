@@ -11,6 +11,8 @@ import { MemoComponent } from './pages/memo/memo.component';
 // 1. 引入 DragDropModule
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { ConfirmModalComponent } from './shared/confirm-modal/confirm-modal.component';
+import { LedgerComponent } from './pages/ledger/ledger.component';
+import { FormsModule } from '@angular/forms';
 
 @NgModule({
   declarations: [
@@ -20,12 +22,14 @@ import { ConfirmModalComponent } from './shared/confirm-modal/confirm-modal.comp
     ItineraryComponent,
     ChecklistComponent,
     MemoComponent,
-    ConfirmModalComponent
+    ConfirmModalComponent,
+    LedgerComponent
   ],
   imports: [
     BrowserModule,
     AppRoutingModule,
-    DragDropModule
+    DragDropModule,
+    FormsModule
   ],
   providers: [],
   bootstrap: [AppComponent]

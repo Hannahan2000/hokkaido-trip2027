@@ -25,6 +25,12 @@
   }
 }
 
+nav.ledger-open .active-tab {
+  background-color: transparent !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
 /* 支援 iOS 頂部瀏海與底部橫條 */
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
