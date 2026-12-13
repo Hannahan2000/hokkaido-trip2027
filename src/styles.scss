@@ -32,3 +32,9 @@ body {
   @apply bg-slate-50 text-slate-800;
   font-family: "Noto Sans CJK TC", "Noto Sans TC", "Noto Sans", "思源黑體", "微軟正黑體", "Arial", sans-serif;
 }
+
+@media screen and (max-width: 768px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}

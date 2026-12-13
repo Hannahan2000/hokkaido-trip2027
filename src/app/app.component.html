@@ -54,7 +54,8 @@
       </button>
 
       <!-- 帳本內容（獨立捲動） -->
-      <div class="h-full overflow-y-auto p-4 pb-24 touch-pan-y">
+      <div class="h-full overflow-y-auto p-4 touch-pan-y"
+           style="padding-bottom: 160px; -webkit-overflow-scrolling: touch;">
         <app-ledger (close)="setLedger(false)"></app-ledger>
       </div>
     </div>
