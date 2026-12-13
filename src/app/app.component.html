@@ -38,9 +38,9 @@
     </main>
 
     <!-- 帳本抽屜本體（收合時在右側螢幕外，只露黏在左邊的書籤） -->
-    <div class="absolute inset-0 z-40"
-         style="background-color: #00223b; transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);"
-         [style.transform]="isLedgerOpen ? 'translateX(0)' : 'translateX(100%)'">
+    <div class="fixed bottom-0 w-full z-40 flex flex-col"
+          style="top: calc(env(safe-area-inset-top) + 56px); background-color: #00223b; transition: left 0.38s cubic-bezier(0.2,0.8,0.2,1);"
+          [style.left]="isLedgerOpen ? '0' : '100%'">
 
       <!-- 黏在抽屜左側的書籤小頁籤 -->
       <button type="button"
@@ -54,9 +54,10 @@
       </button>
 
       <!-- 帳本內容（獨立捲動） -->
-      <div class="h-full overflow-y-auto p-4 touch-pan-y"
-           style="padding-bottom: 160px; -webkit-overflow-scrolling: touch;">
+      <div class="flex-1 min-h-0 overflow-y-auto p-4"
+           style="-webkit-overflow-scrolling: touch;">
         <app-ledger (close)="setLedger(false)"></app-ledger>
+        <div style="height: 220px; flex-shrink: 0;"></div>
       </div>
     </div>
   </div>
