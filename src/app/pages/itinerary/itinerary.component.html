@@ -157,27 +157,40 @@
 </div>
 
 <!-- 2. 底部詳細頁區塊 (注意 ngClass 裡面的邏輯顛倒過來了) -->
+<!-- 2. 底部詳細頁區塊：高度降到 82vh，讓上方留出好點的黑色遮罩區 -->
 <div *ngIf="editingAct"
      [ngClass]="isSheetAnimating ? 'translate-y-0' : 'translate-y-full'"
-     class="fixed bottom-0 left-0 w-full bg-slate-50 rounded-t-3xl z-[70] shadow-2xl flex flex-col max-h-[90vh] transition-transform duration-300 ease-out">
+     class="fixed bottom-0 left-0 w-full bg-slate-50 rounded-t-3xl z-[70] shadow-2xl flex flex-col max-h-[82vh] transition-transform duration-300 ease-out">
 
-  <!-- 頂部把手區塊 (保持你原本綁定的滑動事件) -->
-  <div class="w-full shrink-0 flex justify-center pt-4 pb-2"
+  <!-- 頂部把手區塊 (點擊或下滑都可關閉) -->
+  <div class="w-full shrink-0 flex justify-center pt-3 pb-2 cursor-pointer"
        (click)="closeSheet()"
        (touchstart)="onTouchStart($event)"
        (touchend)="onTouchEnd($event)">
     <div class="w-12 h-1.5 bg-slate-300 rounded-full"></div>
   </div>
 
-  <div class="flex-1 overflow-y-auto px-6 pb-24">
-    <div class="flex justify-between items-center mb-6 mt-2">
-      <h3 class="font-bold text-xl text-slate-800">{{ isNew ? '新增行程' : '行程' }}</h3>
-      <button *ngIf="!isNew" (click)="deleteActivity()" class="text-slate-500 hover:text-red-400 active:scale-90 transition-transform p-1 -mr-1">
+  <!-- 固定標題列（不會跟著表單捲走，隨時能點 X 關閉） -->
+  <div class="shrink-0 flex justify-between items-center px-6 pb-3 border-b border-slate-200/70">
+    <h3 class="font-bold text-xl text-slate-800">{{ isNew ? '新增行程' : '行程' }}</h3>
+    <div class="flex items-center gap-2">
+      <button *ngIf="!isNew" type="button" (click)="deleteActivity()"
+              class="text-slate-500 hover:text-red-400 active:scale-90 transition-transform p-2">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-          </svg>
-        </button>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+        </svg>
+      </button>
+      <!-- 明確的關閉按鈕 -->
+      <button type="button" (click)="closeSheet()"
+              class="w-8 h-8 rounded-full bg-slate-200/80 text-slate-600 flex items-center justify-center active:scale-90 transition-transform">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
     </div>
+  </div>
+
+  <div class="flex-1 overflow-y-auto px-6 pt-4 pb-24">
 
     <!-- 簡易表單：統一加入 bg-white, border-slate-200, p-3, rounded-xl -->
     <div class="space-y-4 pb-8">
