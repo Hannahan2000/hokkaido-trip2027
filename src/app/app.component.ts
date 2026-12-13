@@ -20,16 +20,11 @@ isLedgerOpen = false;
     this.isLedgerOpen = open;
     const headerColor = open ? '#003153' : '#60a5fa';
 
-    // 1. 同步 iOS Safari 上方時間／電量狀態列顏色
-    let metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (!metaTheme) {
-      metaTheme = document.createElement('meta');
-      metaTheme.setAttribute('name', 'theme-color');
-      document.head.appendChild(metaTheme);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', headerColor);
     }
-    metaTheme.setAttribute('content', headerColor);
 
-    // 2. 避免下拉回彈時露出不同底色
     document.documentElement.style.backgroundColor = headerColor;
     document.body.style.backgroundColor = headerColor;
   }
