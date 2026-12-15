@@ -313,6 +313,47 @@
         <div *ngIf="chartBreakdown.length === 0" class="text-center text-xs text-slate-300 py-2">尚無消費資料</div>
       </div>
     </div>
+    <!-- 圖表對應的純觀看明細列表 -->
+    <div class="space-y-2.5 pt-1">
+      <div class="flex items-center justify-between px-1">
+        <span class="text-xs font-bold text-slate-300">
+          {{ chartScope === 'total' ? '整趟花費明細' : (currentUser || members[0]) + ' 實際花費明細' }}
+        </span>
+        <span class="text-[11px] text-slate-400">共 {{ chartDetailItems.length }} 筆</span>
+      </div>
+
+      <div *ngFor="let item of chartDetailItems"
+           class="ledger-card px-4 py-3 flex items-center justify-between gap-3">
+        <!-- 左側：分類圖示 + 品項資訊 -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center text-base shrink-0"
+               style="background-color: #001b2e;">
+            {{ getCategoryInfo(item.category)?.icon }}
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-white truncate">{{ item.title }}</p>
+            <p class="text-[11px] text-slate-300 mt-0.5 truncate">
+              {{ item.date }} · {{ item.payer }}先付
+              <span *ngIf="item.note"> · {{ item.note }}</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- 右側：金額（個人模式會顯示自己分攤到的金額，並小字提示原總額） -->
+        <div class="text-right shrink-0">
+          <p class="text-sm font-bold text-white">NT$ {{ item.displayAmount | number }}</p>
+          <p *ngIf="chartScope === 'personal' && item.displayAmount !== item.totalTwd"
+             class="text-[10px] text-slate-400 mt-0.5">
+            原總額 NT$ {{ item.totalTwd | number }}
+          </p>
+        </div>
+      </div>
+
+      <div *ngIf="chartDetailItems.length === 0"
+           class="ledger-card p-6 text-center text-xs text-slate-300">
+        目前沒有對應的消費明細
+      </div>
+    </div>
   </div>
 </div>
 

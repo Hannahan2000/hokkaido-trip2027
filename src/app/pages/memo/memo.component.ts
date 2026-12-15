@@ -14,10 +14,30 @@ interface Memo {
 export class MemoComponent implements OnInit {
   memos: Memo[] = [];
 
-  // 1. 宣告統一控管彈窗的設定
+  // =========================================
+  // 1. 新增：控制釘選筆記展開/收合的狀態 (預設為 false 收合)
+  // =========================================
+  isTanukikojiOpen = false;
+  isShuttleOpen = false;
+  isCouponOpen = false;
+
+  // =========================================
+  // 2. 新增：優惠券圖片陣列
+  // =========================================
+  coupons = [
+    'S__126976017_0.jpg',
+    'S__126976018_0.jpg',
+    'S__126976019_0.jpg',
+    'S__126976020_0.jpg',
+    'S__126976021_0.jpg',
+    'S__126976022_0.jpg',
+    'S__126976023_0.jpg'
+  ];
+
+  // ... 下方的 modalConfig, ngOnInit, addMemo 等等保持你原本的程式碼不變 ...
   modalConfig = {
     isOpen: false,
-    mode: '', // 'clearAll' 或 'deleteOne'
+    mode: '',
     title: '',
     message: '',
     confirmText: ''

@@ -375,4 +375,21 @@ export class LedgerComponent implements OnInit, OnDestroy {
     };
     return map[mode];
   }
+
+  get chartDetailItems() {
+    const target = this.currentUser || this.members[0];
+
+    return this.expenses
+      .map(e => {
+        const totalTwd = Math.round(this.getNetTwd(e));
+        const personalTwd = Math.round(this.getMemberShareTwd(e, target));
+
+        return {
+          ...e,
+          totalTwd,
+          displayAmount: this.chartScope === 'total' ? totalTwd : personalTwd
+        };
+      })
+      .filter(item => this.chartScope === 'total' ? true : item.displayAmount > 0);
+  }
 }
