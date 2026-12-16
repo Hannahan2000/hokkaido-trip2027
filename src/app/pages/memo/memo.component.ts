@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 
 interface Memo {
   id: number;
@@ -12,6 +12,9 @@ interface Memo {
   styleUrls: ['./memo.component.scss']
 })
 export class MemoComponent implements OnInit {
+  @Input() showBack = false;
+  @Output() close = new EventEmitter<void>();
+
   memos: Memo[] = [];
 
   // =========================================

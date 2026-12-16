@@ -1,0 +1,239 @@
+<div class="pt-3 pb-6 space-y-4 animate-fade-in">
+
+  <!-- 返回列（當 showBack 為 true 時顯示） -->
+  <div *ngIf="showBack" class="flex items-center gap-2 px-1">
+    <button type="button" (click)="onBack()"
+            class="flex items-center gap-1 text-sm font-bold active:opacity-60"
+            style="color: #003153;">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+      </svg>
+      <span>返回</span>
+    </button>
+  </div>
+
+  <!-- 頂部統計與新增按鈕 -->
+  <div class="flex items-center justify-between px-1">
+    <div class="flex items-center gap-2 text-xs font-bold text-slate-500">
+      <span>未逛 <strong style="color: #003153;">{{ todoCount }}</strong></span>
+      <span class="text-slate-300">·</span>
+      <span>已逛 <strong style="color: #60a5fa;">{{ doneCount }}</strong></span>
+    </div>
+
+    <button type="button" (click)="openAddModal()"
+            class="inline-flex items-center gap-1 px-3.5 py-2 rounded-full text-xs font-bold text-white shadow-sm active:scale-95 transition-transform"
+            style="background-color: #003153;">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+      </svg>
+      <span>新增店家</span>
+    </button>
+  </div>
+
+  <!-- 篩選列（深底白字選取狀態） -->
+  <div class="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
+    <!-- 全部 -->
+    <button type="button" (click)="statusFilter = 'all'; categoryFilter = 'all'"
+            [ngStyle]="statusFilter === 'all' && categoryFilter === 'all'
+              ? { 'background-color': '#003153', 'color': '#ffffff', 'border-color': '#003153' }
+              : { 'background-color': '#ffffff', 'color': '#475569', 'border-color': '#e2e8f0' }"
+            class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors">
+      全部
+    </button>
+
+    <!-- 未逛 -->
+    <button type="button" (click)="statusFilter = (statusFilter === 'todo' ? 'all' : 'todo')"
+            [ngStyle]="statusFilter === 'todo'
+              ? { 'background-color': '#003153', 'color': '#ffffff', 'border-color': '#003153' }
+              : { 'background-color': '#ffffff', 'color': '#475569', 'border-color': '#e2e8f0' }"
+            class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors">
+      未逛
+    </button>
+
+    <!-- 已逛 -->
+    <button type="button" (click)="statusFilter = (statusFilter === 'done' ? 'all' : 'done')"
+            [ngStyle]="statusFilter === 'done'
+              ? { 'background-color': '#003153', 'color': '#ffffff', 'border-color': '#003153' }
+              : { 'background-color': '#ffffff', 'color': '#475569', 'border-color': '#e2e8f0' }"
+            class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors">
+      已逛
+    </button>
+
+    <span class="w-px h-4 bg-slate-200 shrink-0"></span>
+
+    <!-- 分類篩選 -->
+    <button *ngFor="let cat of categories"
+            type="button"
+            (click)="categoryFilter = (categoryFilter === cat.key ? 'all' : cat.key)"
+            [ngStyle]="categoryFilter === cat.key
+              ? { 'background-color': '#003153', 'color': '#ffffff', 'border-color': '#003153' }
+              : { 'background-color': '#ffffff', 'color': '#475569', 'border-color': '#e2e8f0' }"
+            class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors">
+      {{ cat.label }}
+    </button>
+  </div>
+
+  <!-- 購物店家卡片清單 -->
+  <div class="space-y-3">
+    <div *ngFor="let item of filteredItems"
+         class="bg-white rounded-2xl p-4 border border-slate-200 border-l-4 shadow-sm space-y-3 transition-opacity"
+         [style.border-left-color]="item.done ? '#cbd5e1' : '#003153'"
+         [ngClass]="item.done ? 'opacity-60' : ''">
+
+      <!-- 卡片上半：勾選框 + 店名 + 標籤 -->
+      <div class="flex items-start gap-3">
+        <!-- 圓形勾選鈕 -->
+        <button type="button" (click)="toggleDone(item)"
+                class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors"
+                [ngStyle]="item.done
+                  ? { 'background-color': '#60a5fa', 'border-color': '#60a5fa', 'color': '#ffffff' }
+                  : { 'background-color': '#ffffff', 'border-color': '#cbd5e1' }">
+          <svg *ngIf="item.done" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+          </svg>
+        </button>
+
+        <div class="min-w-0 flex-1 space-y-2">
+          <h3 class="text-base font-extrabold leading-snug break-words"
+              [style.color]="item.done ? '#94a3b8' : '#003153'"
+              [ngClass]="item.done ? 'line-through' : ''">
+            {{ item.name }}
+          </h3>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+                  style="background-color: #eff6ff; color: #003153;">
+              {{ getCategoryLabel(item.category) }}
+            </span>
+
+            <span *ngIf="item.dayTag && item.dayTag !== '未定日期'"
+                  class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">
+              {{ item.dayTag }}
+            </span>
+
+            <span *ngIf="item.area"
+                  class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">
+              <svg class="w-3 h-3" style="color: #60a5fa;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+              {{ item.area }}
+            </span>
+          </div>
+
+          <p *ngIf="item.note" class="text-xs text-slate-500 leading-relaxed whitespace-pre-line">
+            {{ item.note }}
+          </p>
+        </div>
+      </div>
+
+      <!-- 卡片底部：導航去這家 + 刪除 -->
+      <div class="flex items-center gap-2 pt-1">
+        <a [href]="getMapUrl(item)" target="_blank"
+           class="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold text-white shadow-sm active:scale-95 transition-transform"
+           style="background-color: #003153;">
+          <svg class="w-4 h-4" style="color: #60a5fa;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+          </svg>
+          <span>導航去這家</span>
+        </a>
+
+        <button type="button" (click)="deleteItem(item.id)"
+                class="w-10 h-10 rounded-xl border border-rose-200 bg-rose-50 text-rose-500 flex items-center justify-center shrink-0 active:scale-90 transition-transform"
+                title="刪除">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 空狀態（開啟新增彈窗時自動隱藏） -->
+    <div *ngIf="filteredItems.length === 0 && !showAddModal"
+         class="bg-white rounded-2xl border border-slate-200 flex flex-col items-center justify-center text-center gap-2"
+         style="padding: 40px 20px;">
+      <svg class="w-9 h-9 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+      </svg>
+      <p class="text-sm font-bold text-slate-500">目前沒有符合條件的店家</p>
+      <p class="text-xs text-slate-400">點右上角「+ 新增店家」加入想逛的清單吧</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============================================== -->
+<!-- 新增店家彈窗（滿版半透明遮罩 + 置中） -->
+<!-- ============================================== -->
+<div *ngIf="showAddModal"
+     (click)="closeAddModal()"
+     class="flex items-center justify-center p-4"
+     style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 100; background-color: rgba(15, 23, 42, 0.55);">
+  <div (click)="$event.stopPropagation()"
+       class="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden">
+
+    <div class="px-5 py-3.5 flex items-center justify-between text-white"
+         style="background-color: #003153;">
+      <h3 class="text-sm font-extrabold">新增購物店家 / 必買清單</h3>
+      <button type="button" (click)="closeAddModal()" class="text-white/80 text-base font-bold px-1">✕</button>
+    </div>
+
+    <div class="p-4 space-y-3 overflow-y-auto" style="max-height: 75vh;">
+      <div>
+        <label class="block text-xs font-bold text-slate-500 mb-1">店名 / 項目 *</label>
+        <input type="text" [(ngModel)]="form.name" placeholder="例：札幌大丸百貨 / 3COINS"
+               class="w-full rounded-xl border border-slate-200 px-3 py-2 text-base text-slate-800 focus:outline-none">
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-500 mb-1">分類</label>
+          <select [(ngModel)]="form.category"
+                  class="w-full rounded-xl border border-slate-200 px-3 py-2 text-base text-slate-800 bg-white focus:outline-none">
+            <option *ngFor="let cat of categories" [value]="cat.key">{{ cat.label }}</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-500 mb-1">預計天數</label>
+          <select [(ngModel)]="form.dayTag"
+                  class="w-full rounded-xl border border-slate-200 px-3 py-2 text-base text-slate-800 bg-white focus:outline-none">
+            <option *ngFor="let day of dayOptions" [value]="day">{{ day }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-500 mb-1">區域 / 車站</label>
+        <input type="text" [(ngModel)]="form.area" placeholder="例：札幌駅 / 小樽堺町通"
+               class="w-full rounded-xl border border-slate-200 px-3 py-2 text-base text-slate-800 focus:outline-none">
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-500 mb-1">備註（必買品項、退稅資訊等）</label>
+        <textarea [(ngModel)]="form.note" rows="3" placeholder="例：B1 有退稅櫃台，要買護手霜跟限定餅乾"
+                  class="w-full rounded-xl border border-slate-200 px-3 py-2 text-base text-slate-800 focus:outline-none resize-none"></textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-500 mb-1">Google Maps 搜尋字或網址（選填）</label>
+        <input type="text" [(ngModel)]="form.mapQuery" placeholder="留空會自動用店名與區域搜尋"
+               class="w-full rounded-xl border border-slate-200 px-3 py-2 text-base text-slate-800 focus:outline-none">
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button type="button" (click)="closeAddModal()"
+                class="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">
+          取消
+        </button>
+        <button type="button" (click)="addItem()"
+                [disabled]="!form.name.trim()"
+                class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white disabled:opacity-40"
+                style="background-color: #003153;">
+          加入清單
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>

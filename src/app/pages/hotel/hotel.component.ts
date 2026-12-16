@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Location } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 interface Hotel {
@@ -23,6 +24,9 @@ interface Hotel {
   styleUrls: ['./hotel.component.scss']
 })
 export class HotelComponent {
+  @Input() showBack = true;
+  @Output() close = new EventEmitter<void>();
+
   hotels: Hotel[] = [
     {
       id: 1,
@@ -75,7 +79,15 @@ export class HotelComponent {
   isSheetOpen = false;
   touchStartY = 0;
 
-  constructor(private sanitizer: DomSanitizer) {}
+  constructor(private sanitizer: DomSanitizer, private location: Location) {}
+
+  onBack(): void {
+    if (this.close.observers.length > 0) {
+      this.close.emit();
+    } else {
+      this.location.back();
+    }
+  }
 
   // 4. 建立轉換安全網址的方法
   getSafeUrl(url: string): SafeResourceUrl {

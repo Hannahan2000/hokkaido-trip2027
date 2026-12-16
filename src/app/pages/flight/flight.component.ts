@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 interface Flight {
   date: string;
@@ -17,6 +17,9 @@ interface Flight {
   styleUrls: ['./flight.component.scss']
 })
 export class FlightComponent {
+  @Input() showBack = false;
+  @Output() close = new EventEmitter<void>();
+
   // 去程資料：台北 -> 釜山 -> 札幌
   outboundFlights: Flight[] = [
     { date: '2027/03/05 (五)', flightNo: 'LJ578', depTime: '02:40', depAirport: '台北桃園 TPE', depTerminal: 'T1', arrTime: '06:10', arrAirport: '釜山 PUS', arrTerminal: 'T1' },

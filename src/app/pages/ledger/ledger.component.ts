@@ -78,6 +78,7 @@ export class LedgerComponent implements OnInit, OnDestroy {
 
     this.sub = this.ledgerService.expenses$.subscribe(list => {
       this.expenses = list;
+      this.syncPersonalSpentToHome();
     });
   }
 
@@ -88,6 +89,7 @@ export class LedgerComponent implements OnInit, OnDestroy {
   // 選擇「我是誰」
   selectIdentity(name: string) {
     this.currentUser = name;
+    this.syncPersonalSpentToHome();
     localStorage.setItem('hokkaido_ledger_user', name);
     this.showIdentityModal = false;
     if (!this.editingId) {
@@ -391,5 +393,17 @@ export class LedgerComponent implements OnInit, OnDestroy {
         };
       })
       .filter(item => this.chartScope === 'total' ? true : item.displayAmount > 0);
+  }
+
+  syncPersonalSpentToHome(): void {
+    const target = this.currentUser || this.members[0];
+    const personalTotal = Math.round(
+      this.expenses.reduce((acc, e) => acc + this.getMemberShareTwd(e, target), 0)
+    );
+
+    localStorage.setItem(
+      'hokkaido_ledger_personal_spent',
+      JSON.stringify({ user: target, amount: personalTotal })
+    );
   }
 }

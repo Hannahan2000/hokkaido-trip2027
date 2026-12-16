@@ -13,6 +13,9 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
 import { ConfirmModalComponent } from './shared/confirm-modal/confirm-modal.component';
 import { LedgerComponent } from './pages/ledger/ledger.component';
 import { FormsModule } from '@angular/forms';
+import { HomeComponent } from './pages/home/home.component';
+import { TranslateComponent } from './pages/translate/translate.component';
+import { ShoppingComponent } from './pages/shopping/shopping.component';
 
 @NgModule({
   declarations: [
@@ -23,7 +26,10 @@ import { FormsModule } from '@angular/forms';
     ChecklistComponent,
     MemoComponent,
     ConfirmModalComponent,
-    LedgerComponent
+    LedgerComponent,
+    HomeComponent,
+    TranslateComponent,
+    ShoppingComponent
   ],
   imports: [
     BrowserModule,

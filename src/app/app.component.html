@@ -1,83 +1,168 @@
-<div class="h-screen flex flex-col bg-slate-50 text-slate-800 overscroll-none overflow-hidden relative">
+<div class="h-screen flex flex-col overflow-hidden"
+     [style.background-color]="isLedgerRoute && !isMoreOpen ? '#00223b' : '#f8fafc'">
 
-  <!-- 1. 開場全螢幕 Splash (獨立覆蓋層) -->
-  <div class="fixed inset-0 w-full h-full z-[100] flex items-center justify-center bg-blue-400 text-white transition-all duration-[800ms] ease-in-out"
-       [ngClass]="{
-         'opacity-100 translate-y-0': isSplash,
-         'opacity-0 -translate-y-10 scale-95 pointer-events-none': !isSplash
-       }">
-    <h1 class="text-3xl font-bold tracking-wider drop-shadow-md animate-fade-in text-center">
+  <!-- 1. 頂部 Header（保留你的啟動動畫與安全區留白） -->
+  <header class="shrink-0 w-full text-white z-50 flex items-center justify-center shadow-sm transition-all duration-700"
+          [style.background-color]="isLedgerRoute && !isMoreOpen ? '#003153' : '#60a5fa'"
+          [style.height]="isSplash ? '100vh' : 'calc(env(safe-area-inset-top) + 56px)'"
+          [style.padding-top]="isSplash ? '0' : 'env(safe-area-inset-top)'">
+    <h1 class="font-bold tracking-wider transition-all duration-700"
+        [ngClass]="isSplash ? 'text-3xl' : 'text-lg'">
       ❄️ Hokkaido 2027 ❄️
     </h1>
-  </div>
-
-  <!-- 2. 真正的頂部 Header（支援 iPhone 加入主畫面安全區） -->
-  <header class="shrink-0 shadow-sm px-4 z-10"
-          style="padding-top: env(safe-area-inset-top); transition: transform 0.8s ease-in-out, opacity 0.8s ease-in-out, background-color 0.38s ease;"
-          [style.background-color]="isLedgerOpen ? '#003153' : '#60a5fa'"
-          [ngClass]="{
-            'opacity-0 -translate-y-4': isSplash,
-            'opacity-100 translate-y-0': !isSplash
-          }">
-    <div class="h-14 flex items-center">
-      <h1 class="text-white font-bold text-lg tracking-wider">
-        ❄️ Hokkaido 2027 ❄️
-      </h1>
-    </div>
   </header>
 
-  <!-- 3. 內容區 + 右側滑出式帳本抽屜 -->
-  <div class="flex-1 relative overflow-hidden">
-    <!-- 原本的頁面內容 -->
-    <main class="h-full overflow-y-auto p-4 pb-24 touch-pan-y transition-opacity duration-700 delay-200"
-          [ngClass]="{
-            'opacity-0': isSplash,
-            'opacity-100': !isSplash
-          }">
-      <router-outlet></router-outlet>
-    </main>
+  <!-- 2. 主內容區（主分頁內容） -->
+  <main class="flex-1 min-h-0 overflow-y-auto"
+        [ngClass]="isLedgerRoute ? 'p-4' : 'px-4 pt-3'"
+        style="-webkit-overflow-scrolling: touch;">
+    <router-outlet></router-outlet>
+    <!-- 底部留白，避免內容被 Footer 遮住 -->
+    <div style="height: 120px; flex-shrink: 0;"></div>
+  </main>
 
-    <!-- 帳本抽屜本體（收合時在右側螢幕外，只露黏在左邊的書籤） -->
-    <div class="fixed bottom-0 w-full z-40 flex flex-col"
-          style="top: calc(env(safe-area-inset-top) + 56px); background-color: #00223b; transition: left 0.38s cubic-bezier(0.2,0.8,0.2,1);"
-          [style.left]="isLedgerOpen ? '0' : '100%'">
+  <!-- 3. 「其他」滑入抽屜（點 Footer 的「其他」從右側滑入） -->
+  <div class="fixed bottom-0 w-full flex flex-col bg-slate-50"
+       style="z-index: 40; top: calc(env(safe-area-inset-top) + 56px); transition: left 0.35s cubic-bezier(0.2,0.8,0.2,1);"
+       [style.left]="isMoreOpen ? '0' : '100%'">
 
-      <!-- 黏在抽屜左側的書籤小頁籤 -->
-      <button type="button"
-              (click)="setLedger(true)"
-              style="position: absolute; top: 62%; right: 100%; background-color: #00223b; border-radius: 12px 0 0 12px; padding: 10px 8px 10px 10px; gap: 6px; box-shadow: -4px 4px 14px rgba(0, 20, 40, 0.35); transition: opacity 0.4s ease;"
-              [style.opacity]="isSplash ? 0 : 1"
-              [style.pointer-events]="isSplash ? 'none' : 'auto'"
-              class="flex items-center text-white whitespace-nowrap active:scale-95">
-        <span class="text-sm">💰</span>
-        <span class="text-xs font-bold tracking-wider">帳本</span>
+    <!-- 僅保留一顆收合按鈕 -->
+    <div class="px-4 pt-3 flex items-center">
+      <button type="button" (click)="closeMore()"
+              class="p-1.5 rounded-lg bg-white text-slate-600 border border-slate-200 hover:bg-blue-50 hover:text-blue-500 hover:border-blue-200 active:scale-95 transition-all shadow-xs"
+              title="收合其他">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="p-4 grid grid-cols-2 gap-3 overflow-y-auto" style="padding-bottom: 120px;">
+      <!-- 航班資訊 -->
+      <button type="button" (click)="openSubPage('flight')"
+              class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col items-center gap-2 text-slate-700 active:scale-95 transition-transform">
+        <svg class="w-6 h-6 text-[#003153]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+        </svg>
+        <span class="text-sm font-bold">航班資訊</span>
       </button>
 
-      <!-- 帳本內容（獨立捲動） -->
-      <div class="flex-1 min-h-0 overflow-y-auto p-4"
-           style="-webkit-overflow-scrolling: touch;">
-        <app-ledger (close)="setLedger(false)"></app-ledger>
-        <div style="height: 220px; flex-shrink: 0;"></div>
-      </div>
+      <!-- 飯店住宿 -->
+      <button type="button" (click)="openSubPage('hotel')"
+              class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col items-center gap-2 text-slate-700 active:scale-95 transition-transform">
+        <svg class="w-6 h-6 text-[#003153]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7a2 2 0 012-2h10a2 2 0 012 2v14M9 9h2m-2 4h2m4-4h2m-2 4h2M10 21v-4h4v4"/>
+        </svg>
+        <span class="text-sm font-bold">飯店住宿</span>
+      </button>
+
+      <!-- 行前清單 -->
+      <button type="button" (click)="openSubPage('checklist')"
+              class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col items-center gap-2 text-slate-700 active:scale-95 transition-transform">
+        <svg class="w-6 h-6 text-[#003153]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+        </svg>
+        <span class="text-sm font-bold">行前清單</span>
+      </button>
+
+      <!-- 備忘錄 -->
+      <button type="button" (click)="openSubPage('memo')"
+              class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col items-center gap-2 text-slate-700 active:scale-95 transition-transform">
+        <svg class="w-6 h-6 text-[#003153]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+        </svg>
+        <span class="text-sm font-bold">備忘錄</span>
+      </button>
+
+      <!-- 購物清單 -->
+      <button type="button" (click)="openSubPage('shopping')"
+              class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col items-center gap-2 text-slate-700 active:scale-95 transition-transform col-span-2">
+        <svg class="w-6 h-6 text-[#003153]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+        </svg>
+        <span class="text-sm font-bold">購物清單</span>
+      </button>
     </div>
   </div>
 
-  <!-- 4. 底部導覽列（點擊切換頁面時會自動把帳本滑回去） -->
-  <nav (click)="setLedger(false)"
-       [class.ledger-open]="isLedgerOpen"
-       class="fixed bottom-0 w-full text-white shadow-[0_-4px_10px_rgba(0,0,0,0.05)] z-50"
-       style="border-radius: 14px 14px 0 0; padding-bottom: 16px; transition: transform 0.8s cubic-bezier(0.2,0.8,0.2,1), background-color 0.38s ease;"
-       [style.background-color]="isLedgerOpen ? '#003153' : '#60a5fa'"
-       [ngClass]="{
-         'translate-y-full': isSplash,
-         'translate-y-0': !isSplash
-       }">
-    <div class="flex justify-around items-center h-14 px-2 text-sm font-medium whitespace-nowrap">
-      <button type="button" routerLink="/flight" routerLinkActive="active-tab" class="nav-item">航班✈️</button>
-      <button type="button" routerLink="/hotel" routerLinkActive="active-tab" class="nav-item">飯店🏨</button>
-      <button type="button" routerLink="/itinerary" routerLinkActive="active-tab" class="nav-item">行程🗓️</button>
-      <button type="button" routerLink="/checklist" routerLinkActive="active-tab" class="nav-item">物品☑️</button>
-      <button type="button" routerLink="/memo" routerLinkActive="active-tab" class="nav-item">備忘錄📝</button>
+  <!-- 4. 「其他」子功能滑入層（點選其他裡的功能時，從右側滑入顯示；點標題左側按鈕滑出回到「其他」） -->
+  <div class="fixed bottom-0 w-full flex flex-col bg-slate-50"
+       style="z-index: 45; top: calc(env(safe-area-inset-top) + 56px); transition: left 0.35s cubic-bezier(0.2,0.8,0.2,1);"
+       [style.left]="isSubPageOpen ? '0' : '100%'">
+    <div class="flex-1 min-h-0 overflow-y-auto px-4 pt-3"
+         style="-webkit-overflow-scrolling: touch;">
+      <ng-container [ngSwitch]="activeSubPage">
+        <app-flight *ngSwitchCase="'flight'" [showBack]="true" (close)="closeSubPage()"></app-flight>
+        <app-hotel *ngSwitchCase="'hotel'" [showBack]="true" (close)="closeSubPage()"></app-hotel>
+        <app-checklist *ngSwitchCase="'checklist'" [showBack]="true" (close)="closeSubPage()"></app-checklist>
+        <app-memo *ngSwitchCase="'memo'" [showBack]="true" (close)="closeSubPage()"></app-memo>
+        <app-shopping *ngSwitchCase="'shopping'" [showBack]="true" (close)="closeSubPage()"></app-shopping>
+      </ng-container>
+      <div style="height: 120px; flex-shrink: 0;"></div>
+    </div>
+  </div>
+
+  <!-- 5. 底部導覽列（深藍底 + 上方圓角，選取項為內縮微圓角白底） -->
+  <nav *ngIf="!isSplash"
+       class="fixed bottom-0 left-0 w-full z-50 rounded-t-2xl px-2 pt-2 shadow-[0_-4px_16px_rgba(0,0,0,0.14)]"
+       style="background-color: #003153; padding-bottom: 16px;">
+    <div class="grid grid-cols-5 gap-1.5">
+
+      <!-- 主畫面 -->
+      <button type="button" routerLink="/home" routerLinkActive #rlaHome="routerLinkActive"
+              (click)="closeMoreAll()"
+              [ngClass]="!isMoreOpen && !isSubPageOpen && rlaHome.isActive ? 'bg-white text-[#003153] shadow-sm' : 'text-white/75'"
+              class="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-all">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1v-9.5z"/>
+        </svg>
+        <span class="text-[11px] font-bold leading-none">主畫面</span>
+      </button>
+
+      <!-- 行程 -->
+      <button type="button" routerLink="/itinerary" routerLinkActive #rlaItin="routerLinkActive"
+              (click)="closeMoreAll()"
+              [ngClass]="!isMoreOpen && !isSubPageOpen && rlaItin.isActive ? 'bg-white text-[#003153] shadow-sm' : 'text-white/75'"
+              class="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-all">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+        </svg>
+        <span class="text-[11px] font-bold leading-none">行程</span>
+      </button>
+
+      <!-- 記帳 -->
+      <button type="button" routerLink="/ledger" routerLinkActive #rlaLedger="routerLinkActive"
+              (click)="closeMoreAll()"
+              [ngClass]="!isMoreOpen && !isSubPageOpen && rlaLedger.isActive ? 'bg-white text-[#003153] shadow-sm' : 'text-white/75'"
+              class="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-all">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 7h6m-6 4h4"/>
+        </svg>
+        <span class="text-[11px] font-bold leading-none">記帳</span>
+      </button>
+
+      <!-- 翻譯 -->
+      <button type="button" routerLink="/translate" routerLinkActive #rlaTrans="routerLinkActive"
+              (click)="closeMoreAll()"
+              [ngClass]="!isMoreOpen && !isSubPageOpen && rlaTrans.isActive ? 'bg-white text-[#003153] shadow-sm' : 'text-white/75'"
+              class="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-all">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>
+        </svg>
+        <span class="text-[11px] font-bold leading-none">翻譯</span>
+      </button>
+
+      <!-- 其他 -->
+      <button type="button" (click)="isMoreOpen = !isMoreOpen"
+              [ngClass]="isMoreOpen || isMoreRoute ? 'bg-white text-[#003153] shadow-sm' : 'text-white/75'"
+              class="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-all">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <circle cx="8" cy="8" r="1.8" fill="currentColor"/><circle cx="16" cy="8" r="1.8" fill="currentColor"/>
+          <circle cx="8" cy="16" r="1.8" fill="currentColor"/><circle cx="16" cy="16" r="1.8" fill="currentColor"/>
+        </svg>
+        <span class="text-[11px] font-bold leading-none">其他</span>
+      </button>
+
     </div>
   </nav>
 

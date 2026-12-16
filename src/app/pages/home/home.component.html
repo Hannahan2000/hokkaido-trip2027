@@ -1,0 +1,192 @@
+<div class="space-y-4 pb-4 animate-fade-in">
+
+  <!-- ============================================== -->
+  <!-- 1. 頂部北海道鐵道站牌卡（普魯士藍 + 亮藍配色） -->
+  <!-- ============================================== -->
+  <div class="bg-white rounded-2xl border-2 border-[#003153] shadow-sm overflow-hidden">
+    <!-- 站牌上半部 -->
+    <div class="p-4 pb-5 relative text-center">
+      <!-- 左上狀態膠囊 -->
+      <div class="flex justify-between items-center mb-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-white shadow-sm"
+              style="background-color: #60a5fa;">
+          <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+          {{ statusBadge }}
+        </span>
+        <span class="text-[11px] font-bold tracking-widest text-slate-400">HOKKAIDO LINE</span>
+      </div>
+
+      <!-- 主標題 -->
+      <h2 class="text-2xl font-extrabold text-[#003153] tracking-wide mt-2">
+        北海道 9 天雪國之旅
+      </h2>
+      <p class="text-xs text-slate-500 tracking-[0.2em] mt-1">
+        札幌 · 小樽 · 洞爺湖 · 美瑛
+      </p>
+      <p class="text-[10px] text-slate-400 tracking-[0.25em] mt-1 font-medium">
+        TRAVEL TIMETABLE
+      </p>
+    </div>
+
+    <!-- 站牌底部深藍方向條 -->
+    <div class="px-4 py-2.5 flex items-center justify-between text-white text-xs font-bold"
+         style="background-color: #003153;">
+      <div class="flex items-center gap-1.5">
+        <span class="text-[#60a5fa] text-[10px]">◀</span>
+        <span>桃園 TPE</span>
+      </div>
+      <span class="tracking-wider text-white/90 font-mono">03/05 — 03/13</span>
+      <div class="flex items-center gap-1.5">
+        <span>札幌 CTS</span>
+        <span class="text-[#60a5fa] text-[10px]">▶</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- 2. 中間 3 張快捷導向卡（飯店 / 常用語句 / 購物清單） -->
+  <!-- ============================================== -->
+  <div class="grid grid-cols-3 gap-2">
+
+    <!-- 飯店資訊 -->
+    <button type="button" (click)="goTo('/hotel')"
+            class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex flex-col items-start text-left active:scale-95 transition-transform">
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center mb-2.5 text-[#003153]"
+           style="background-color: #eff6ff;">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7a2 2 0 012-2h10a2 2 0 012 2v14M9 9h2m-2 4h2m4-4h2m-2 4h2M10 21v-4h4v4"/>
+        </svg>
+      </div>
+      <span class="text-sm font-bold text-slate-800 leading-tight">飯店資訊</span>
+      <span class="text-[11px] text-slate-400 mt-0.5">8 晚住宿</span>
+    </button>
+
+    <!-- 常用語句 -->
+    <button type="button" (click)="goTo('/translate', { focus: 'phrases' })"
+            class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex flex-col items-start text-left active:scale-95 transition-transform">
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center mb-2.5 text-[#003153]"
+           style="background-color: #eff6ff;">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>
+        </svg>
+      </div>
+      <span class="text-sm font-bold text-slate-800 leading-tight">常用語句</span>
+      <span class="text-[11px] text-slate-400 mt-0.5">點開放大</span>
+    </button>
+
+    <!-- 購物清單 -->
+    <button type="button" (click)="goTo('/shopping')"
+            class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex flex-col items-start text-left active:scale-95 transition-transform">
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center mb-2.5 text-[#003153]"
+           style="background-color: #eff6ff;">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+        </svg>
+      </div>
+      <span class="text-sm font-bold text-slate-800 leading-tight">購物清單</span>
+      <span class="text-[11px] text-slate-400 mt-0.5">必買店家</span>
+    </button>
+
+  </div>
+
+
+
+<!-- ============================================== -->
+  <!-- 2.5 今日匯率 / 個人實際花費（兩塊平分佔滿整排） -->
+  <!-- ============================================== -->
+  <div class="grid grid-cols-2 gap-2 w-full">
+
+    <!-- 左：今日匯率（點擊可重新整理） -->
+    <button type="button" (click)="fetchExchangeRate()"
+            class="w-full bg-white rounded-2xl px-3.5 py-3 border border-slate-200 shadow-sm flex items-center justify-between text-left active:scale-95 transition-transform">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1 text-[11px] font-bold text-slate-400">
+          <svg class="w-3.5 h-3.5 text-[#60a5fa] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span>今日日幣匯率</span>
+        </div>
+        <p class="text-base font-extrabold text-[#003153] font-mono mt-1 truncate">
+          {{ isLoadingRate ? '更新中...' : (jpyRate | number:'1.4-4') }}
+        </p>
+        <p class="text-[10px] text-slate-400 mt-0.5">1 JPY ≈ TWD</p>
+      </div>
+      <svg class="w-4 h-4 text-slate-300 shrink-0" [ngClass]="isLoadingRate ? 'animate-spin text-[#60a5fa]' : ''"
+           fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+      </svg>
+    </button>
+
+    <!-- 右：個人實際花費（點擊直接進入記帳頁） -->
+    <button type="button" (click)="goTo('/ledger')"
+            class="w-full bg-white rounded-2xl px-3.5 py-3 border border-slate-200 shadow-sm flex items-center justify-between text-left active:scale-95 transition-transform">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1 text-[11px] font-bold text-slate-400">
+          <svg class="w-3.5 h-3.5 text-[#60a5fa] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+          </svg>
+          <span>{{ currentUserName }} 實際花費</span>
+        </div>
+        <p class="text-base font-extrabold text-[#003153] font-mono mt-1 truncate">
+          NT$ {{ personalSpentTwd | number:'1.0-0' }}
+        </p>
+        <p class="text-[10px] text-[#60a5fa] font-bold mt-0.5">查看帳本 ›</p>
+      </div>
+    </button>
+
+  </div>
+
+  <!-- ============================================== -->
+  <!-- 3. 目前預計行程卡 -->
+  <!-- ============================================== -->
+  <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+    <!-- 頂部天數列 -->
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full" style="background-color: #60a5fa;"></span>
+        <span class="text-base font-extrabold text-[#003153]">DAY {{ currentPreview.day }}</span>
+        <span class="text-xs text-slate-500">
+          {{ isTripActive ? '旅程進行中' : '預計首站行程' }} · {{ currentPreview.dateLabel }}
+        </span>
+      </div>
+      <button type="button" (click)="goTo('/itinerary')"
+              class="text-xs font-bold text-[#60a5fa] active:opacity-60">
+        全部行程 ›
+      </button>
+    </div>
+
+    <!-- 下一行程標題區塊 -->
+    <div>
+      <p class="text-xs font-bold text-slate-500 mb-1.5">目前預計行程</p>
+      <div class="flex items-center gap-3 px-3.5 py-3 rounded-xl border-l-4"
+           style="background-color: #eff6ff; border-color: #003153;">
+        <span class="text-base font-extrabold text-[#003153] font-mono">{{ currentPreview.time }}</span>
+        <span class="text-sm font-bold text-slate-800 truncate">{{ currentPreview.title }}</span>
+      </div>
+    </div>
+
+    <!-- 前往方式與 Google Maps 導航 -->
+    <div class="pt-1 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold text-slate-500">前往路線</span>
+        <a [href]="currentPreview.mapUrl" target="_blank"
+           class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold text-white active:scale-95 transition-transform"
+           style="background-color: #60a5fa;">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          <span>Google Maps 路線 ↗</span>
+        </a>
+      </div>
+
+      <p class="text-xs font-bold text-slate-700 bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">
+        {{ currentPreview.routeText }}
+      </p>
+      <p class="text-xs text-slate-500 leading-relaxed px-0.5">
+        {{ currentPreview.note }}
+      </p>
+    </div>
+  </div>
+
+</div>

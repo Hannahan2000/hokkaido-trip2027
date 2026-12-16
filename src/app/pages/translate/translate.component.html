@@ -1,0 +1,198 @@
+<div class="space-y-4 pb-4 animate-fade-in">
+
+  <!-- 頂部標題列 -->
+  <div class="flex items-center justify-between px-1">
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-base shadow-sm p-1 "
+           style="background-color: #003153;">
+        訳
+      </div>
+      <div>
+        <h2 class="text-lg font-extrabold text-[#003153] leading-tight">日文常用句</h2>
+        <p class="text-[10px] font-bold tracking-[0.18em] text-slate-400">JAPANESE PHRASES</p>
+      </div>
+    </div>
+    <span class="text-xs font-bold text-slate-400">共 {{ filteredPhrases.length }} 句</span>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- 1. 即時中翻日卡片 -->
+  <!-- ============================================== -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-1 h-4 rounded-full" style="background-color: #003153;"></span>
+        <span class="text-sm font-extrabold text-[#003153]">中翻日</span>
+      </div>
+      <button *ngIf="inputText" type="button" (click)="clearInput()"
+              class="text-xs font-bold text-slate-400 active:opacity-60">
+        清除
+      </button>
+    </div>
+
+    <div class="p-4 space-y-3">
+      <div class="space-y-1.5">
+        <label class="text-xs font-bold text-slate-500">打中文，即時翻日文</label>
+        <textarea [(ngModel)]="inputText"
+                  (ngModelChange)="onInputChange()"
+                  rows="2"
+                  placeholder="例：請問廁所在哪裡？"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-base text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#60a5fa] focus:bg-white transition-colors resize-none"></textarea>
+      </div>
+
+      <!-- 翻譯結果區（點擊可全螢幕放大） -->
+      <div *ngIf="isTranslating" class="text-xs text-[#60a5fa] font-bold flex items-center gap-1.5 px-1">
+        <span class="w-2 h-2 rounded-full bg-[#60a5fa] animate-ping"></span>
+        翻譯中...
+      </div>
+
+      <div *ngIf="translateError" class="text-xs text-rose-500 font-medium px-1">
+        {{ translateError }}
+      </div>
+
+      <div *ngIf="translatedText && !isTranslating"
+           (click)="openZoom(inputText, translatedText)"
+           class="rounded-xl p-3.5 border border-[#60a5fa]/40 cursor-pointer active:scale-[0.99] transition-transform space-y-2.5"
+           style="background-color: #eff6ff;">
+        <p class="text-lg font-extrabold text-[#003153] leading-snug break-words">
+          {{ translatedText }}
+        </p>
+
+        <div class="flex items-center justify-between pt-1 border-t border-[#60a5fa]/20">
+          <span class="text-[11px] font-bold text-[#60a5fa]">點擊卡片放大給店員看</span>
+          <div class="flex items-center gap-2">
+            <!-- 發音 -->
+            <button type="button" (click)="speakJapanese(translatedText, $event)"
+                    class="w-8 h-8 rounded-lg bg-white text-[#003153] border border-slate-200 flex items-center justify-center active:scale-90">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+              </svg>
+            </button>
+            <!-- 複製 -->
+            <button type="button" (click)="copyText(translatedText, $event)"
+                    class="w-8 h-8 rounded-lg bg-white text-[#003153] border border-slate-200 flex items-center justify-center active:scale-90">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p *ngIf="!translatedText && !isTranslating && !translateError" class="text-[11px] text-slate-400">
+        打字後自動翻譯，點結果可以全螢幕放大給店員看。
+      </p>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- 2. 搜尋與分類篩選 -->
+  <!-- ============================================== -->
+  <div #phraseSearch class="space-y-2.5 pt-1">
+    <div class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-sm focus-within:border-[#60a5fa]">
+      <svg class="w-4 h-4 text-slate-400 shrink-0"
+           fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+      </svg>
+      <input type="text"
+             [(ngModel)]="searchQuery"
+             placeholder="搜尋常用句（例：牛肉、退稅、行李）"
+             class="w-full bg-transparent text-base text-slate-800 placeholder-slate-400 focus:outline-none">
+    </div>
+
+    <!-- 分類膠囊列 -->
+    <div class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+      <button *ngFor="let cat of categories"
+              type="button"
+              (click)="selectedCategory = cat.key"
+              [ngClass]="selectedCategory === cat.key
+                ? 'bg-[#003153] text-white border-[#003153]'
+                : 'bg-white text-slate-600 border-slate-200'"
+              class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors">
+        {{ cat.label }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- 3. 常用句列表（點擊全螢幕放大） -->
+  <!-- ============================================== -->
+  <div class="space-y-2.5">
+    <div *ngFor="let item of filteredPhrases"
+         (click)="openZoom(item.zh, item.ja)"
+         class="bg-white rounded-2xl px-4 py-3.5 border border-slate-200 shadow-sm flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition-transform">
+      <div class="min-w-0 space-y-1">
+        <p class="text-xs font-bold text-slate-500">{{ item.zh }}</p>
+        <p class="text-base font-extrabold text-[#003153] leading-snug">{{ item.ja }}</p>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- 發音 -->
+        <button type="button" (click)="speakJapanese(item.ja, $event)"
+                class="w-8 h-8 rounded-xl bg-slate-50 text-[#003153] border border-slate-200 flex items-center justify-center active:scale-90">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+          </svg>
+        </button>
+        <!-- 複製 -->
+        <button type="button" (click)="copyText(item.ja, $event)"
+                class="w-8 h-8 rounded-xl bg-slate-50 text-[#003153] border border-slate-200 flex items-center justify-center active:scale-90">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="filteredPhrases.length === 0"
+         class="bg-white rounded-2xl p-8 border border-slate-200 text-center text-xs text-slate-400">
+      找不到符合的常用句，可以直接在上方輸入中文即時翻譯
+    </div>
+  </div>
+
+</div>
+
+<!-- ============================================== -->
+<!-- 全螢幕放大顯示卡（給日本店員看） -->
+<!-- ============================================== -->
+<div *ngIf="zoomItem"
+     (click)="closeZoom()"
+     class="fixed inset-0 z-[100] flex flex-col items-center justify-center p-6 text-center"
+     style="background-color: #003153;">
+  <div (click)="$event.stopPropagation()" class="w-full max-w-md space-y-6">
+    <p class="text-sm font-bold text-white/70">{{ zoomItem.zh }}</p>
+
+    <div class="bg-white rounded-3xl p-7 shadow-xl">
+      <p class="text-3xl font-extrabold text-[#003153] leading-relaxed break-words">
+        {{ zoomItem.ja }}
+      </p>
+    </div>
+
+    <div class="flex items-center justify-center gap-3">
+      <button type="button" (click)="speakJapanese(zoomItem.ja)"
+              class="px-5 py-2.5 rounded-full bg-white/15 text-white text-sm font-bold flex items-center gap-2 active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+        </svg>
+        念出來
+      </button>
+
+      <button type="button" (click)="copyText(zoomItem.ja)"
+              class="px-5 py-2.5 rounded-full bg-white/15 text-white text-sm font-bold active:scale-95">
+        複製日文
+      </button>
+
+      <button type="button" (click)="closeZoom()"
+              class="px-5 py-2.5 rounded-full bg-white text-[#003153] text-sm font-extrabold active:scale-95">
+        關閉
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 複製成功小提示 -->
+<div *ngIf="copiedToast"
+     class="fixed top-20 left-1/2 -translate-x-1/2 z-[110] px-4 py-2 rounded-full text-xs font-bold text-white shadow-lg"
+     style="background-color: #003153;">
+  已複製日文
+</div>

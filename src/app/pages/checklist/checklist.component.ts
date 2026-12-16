@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 
 interface CheckItem {
   id: number;
@@ -12,6 +12,9 @@ interface CheckItem {
   styleUrls: ['./checklist.component.scss']
 })
 export class ChecklistComponent implements OnInit {
+  @Input() showBack = false;
+  @Output() close = new EventEmitter<void>();
+
   items: CheckItem[] = [];
 
   ngOnInit() {
