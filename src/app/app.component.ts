@@ -88,11 +88,16 @@ export class AppComponent implements OnInit {
 
   private updateThemeColor(isDark: boolean) {
     const headerColor = isDark ? '#003153' : '#60a5fa';
+    const footerColor = '#003153';
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute('content', headerColor);
     }
-    document.documentElement.style.backgroundColor = headerColor;
-    document.body.style.backgroundColor = headerColor;
+    // 上半部跟著 Header 變色，下半部（Footer 下方與安全區）固定與 Footer 同色
+    const splitBg = `linear-gradient(to bottom, ${headerColor} 0%, ${headerColor} 50%, ${footerColor} 50%, ${footerColor} 100%)`;
+    document.documentElement.style.backgroundColor = footerColor;
+    document.documentElement.style.background = splitBg;
+    document.body.style.backgroundColor = footerColor;
+    document.body.style.background = splitBg;
   }
 }

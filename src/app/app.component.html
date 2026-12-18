@@ -102,10 +102,10 @@
     </div>
   </div>
 
-  <!-- 5. 底部導覽列（深藍底 + 上方圓角，選取項為內縮微圓角白底） -->
+  <!-- 5. 底部導覽列（深藍底 + 上方圓角，選取項為內縮微圓角白底，底部延伸覆蓋 iPhone 安全區） -->
   <nav *ngIf="!isSplash"
        class="fixed bottom-0 left-0 w-full z-50 rounded-t-2xl px-2 pt-2 shadow-[0_-4px_16px_rgba(0,0,0,0.14)]"
-       style="background-color: #003153; padding-bottom: 16px;">
+       style="background-color: #003153; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);">
     <div class="grid grid-cols-5 gap-1.5">
 
       <!-- 主畫面 -->

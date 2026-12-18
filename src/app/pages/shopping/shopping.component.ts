@@ -49,8 +49,9 @@ export class ShoppingComponent implements OnInit, OnDestroy {
   items: ShoppingItem[] = [];
   private sub?: Subscription;
 
-  // 新增彈窗狀態
+// 新增 / 編輯彈窗狀態
   showAddModal = false;
+  editingId: string | null = null;
   form = this.createEmptyForm();
 
   constructor(private shoppingService: ShoppingService, private location: Location) {}
@@ -133,12 +134,28 @@ export class ShoppingComponent implements OnInit, OnDestroy {
   }
 
   openAddModal(): void {
+    this.editingId = null;
     this.form = this.createEmptyForm();
+    this.showAddModal = true;
+  }
+
+  openEditModal(item: ShoppingItem): void {
+    if (!item.id) return;
+    this.editingId = item.id;
+    this.form = {
+      name: item.name,
+      category: item.category,
+      dayTag: item.dayTag || '未定日期',
+      area: item.area || '',
+      note: item.note || '',
+      mapQuery: item.mapQuery || ''
+    };
     this.showAddModal = true;
   }
 
   closeAddModal(): void {
     this.showAddModal = false;
+    this.editingId = null;
   }
 
   async addItem(): Promise<void> {
@@ -157,6 +174,32 @@ export class ShoppingComponent implements OnInit, OnDestroy {
     };
 
     await this.shoppingService.addItem(payload);
+    this.closeAddModal();
+  }
+
+async saveItem(): Promise<void> {
+    if (!this.form.name.trim()) return;
+
+    const data = {
+      name: this.form.name.trim(),
+      category: this.form.category,
+      dayTag: this.form.dayTag,
+      area: this.form.area.trim(),
+      note: this.form.note.trim(),
+      mapQuery: this.form.mapQuery.trim()
+    };
+
+    if (this.editingId) {
+      await this.shoppingService.updateItem(this.editingId, data);
+    } else {
+      await this.shoppingService.addItem({
+        ...data,
+        owner: this.currentUser,
+        done: false,
+        createdAt: Date.now()
+      });
+    }
+
     this.closeAddModal();
   }
 
