@@ -43,7 +43,8 @@
 <!-- 3. 由下方滑出的白色面板 (降到 82vh + 固定標題列與關閉鈕) -->
 <!-- ============================================== -->
 <div *ngIf="selectedHotel"
-     class="fixed bottom-0 left-0 w-full bg-white rounded-t-3xl z-[70] shadow-2xl transition-transform duration-300 ease-out flex flex-col max-h-[82vh]"
+     style="height: 75vh; max-height: calc(100vh - env(safe-area-inset-top, 0px) - 100px); overflow: hidden;"
+     class="fixed bottom-0 left-0 w-full bg-white rounded-t-3xl z-[70] shadow-2xl transition-transform duration-300 ease-out flex flex-col"
      [ngClass]="{'translate-y-0': isSheetOpen, 'translate-y-full': !isSheetOpen}">
 
   <!-- 頂部防滑把手 -->
@@ -66,7 +67,7 @@
   </div>
 
   <!-- 面板詳細內容區塊 -->
-  <div class="flex-1 overflow-y-auto px-5 pt-4 pb-24">
+  <div class="flex-1 min-h-0 overflow-y-auto px-5 pt-4 pb-28">
 
     <!-- 飯店大圖 -->
     <div class="w-full h-48 rounded-md overflow-hidden mb-4 relative shrink-0 bg-slate-100">

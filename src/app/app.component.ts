@@ -88,17 +88,16 @@ export class AppComponent implements OnInit {
 
   private updateThemeColor(isDark: boolean) {
     const headerColor = isDark ? '#003153' : '#60a5fa';
-    const footerColor = '#003153';
+    const pageBottomColor = isDark ? '#00223b' : '#f8fafc';
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute('content', headerColor);
     }
-    // 上半部跟著 Header 變色，下半部與超出安全區的底色一律固定與 Footer 同色
-    // 注意：不可用 background 簡寫，否則會把 backgroundColor 重置為 transparent 導致 iOS 底部變白
-    const splitBg = `linear-gradient(to bottom, ${headerColor} 0%, ${headerColor} 50%, ${footerColor} 50%, ${footerColor} 100%)`;
-    document.documentElement.style.backgroundColor = footerColor;
+    // 上半部跟著 Header 變色，下半部跟著頁面底色延伸至最底端（不產生額外深色區塊）
+    const splitBg = `linear-gradient(to bottom, ${headerColor} 0%, ${headerColor} 35%, ${pageBottomColor} 35%, ${pageBottomColor} 100%)`;
+    document.documentElement.style.backgroundColor = pageBottomColor;
     document.documentElement.style.backgroundImage = splitBg;
-    document.body.style.backgroundColor = footerColor;
+    document.body.style.backgroundColor = pageBottomColor;
     document.body.style.backgroundImage = splitBg;
   }
 }

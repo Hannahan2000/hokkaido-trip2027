@@ -8,12 +8,12 @@ html, body {
   /* 關閉上下滑動到底時的橡皮筋回彈與下拉重整 */
   overscroll-behavior-y: none;
 
-  /* 確保高度完整填滿 iPhone PWA 螢幕（含底部安全區），底色預設與 Footer 同步 */
-  height: 100%;
-  height: -webkit-fill-available;
+  /* iPhone 網頁 App 用 100vh 才能完整填滿至最底部（避免 -webkit-fill-available 裁掉底部 34px） */
+  height: 100vh;
+  min-height: 100vh;
   width: 100%;
   overflow: hidden;
-  background-color: #003153;
+  background-color: #f8fafc;
 }
 
 /* 1. 註冊自訂字體 */
