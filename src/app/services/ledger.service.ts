@@ -1,6 +1,6 @@
 import { Injectable, NgZone } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
-import { initializeApp } from 'firebase/app';
+import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   getFirestore,
   collection,
@@ -12,6 +12,7 @@ import {
   query,
   orderBy
 } from 'firebase/firestore';
+
 
 export type CategoryType = 'food' | 'shopping' | 'hotel' | 'flight' | 'ticket' | 'other';
 export type CurrencyType = 'JPY' | 'TWD';
@@ -47,7 +48,7 @@ const firebaseConfig = {
 
 @Injectable({ providedIn: 'root' })
 export class LedgerService {
-  private app = initializeApp(firebaseConfig);
+  private app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   private db = getFirestore(this.app);
   private colRef = collection(this.db, 'hokkaido_2027_expenses');
 
