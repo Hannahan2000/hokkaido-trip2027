@@ -93,11 +93,12 @@ export class AppComponent implements OnInit {
     if (metaTheme) {
       metaTheme.setAttribute('content', headerColor);
     }
-    // 上半部跟著 Header 變色，下半部（Footer 下方與安全區）固定與 Footer 同色
+    // 上半部跟著 Header 變色，下半部與超出安全區的底色一律固定與 Footer 同色
+    // 注意：不可用 background 簡寫，否則會把 backgroundColor 重置為 transparent 導致 iOS 底部變白
     const splitBg = `linear-gradient(to bottom, ${headerColor} 0%, ${headerColor} 50%, ${footerColor} 50%, ${footerColor} 100%)`;
     document.documentElement.style.backgroundColor = footerColor;
-    document.documentElement.style.background = splitBg;
+    document.documentElement.style.backgroundImage = splitBg;
     document.body.style.backgroundColor = footerColor;
-    document.body.style.background = splitBg;
+    document.body.style.backgroundImage = splitBg;
   }
 }

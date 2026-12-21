@@ -8,10 +8,12 @@ html, body {
   /* 關閉上下滑動到底時的橡皮筋回彈與下拉重整 */
   overscroll-behavior-y: none;
 
-  /* 確保高度固定，防止整個網頁被拖動 */
+  /* 確保高度完整填滿 iPhone PWA 螢幕（含底部安全區），底色預設與 Footer 同步 */
   height: 100%;
+  height: -webkit-fill-available;
   width: 100%;
   overflow: hidden;
+  background-color: #003153;
 }
 
 /* 1. 註冊自訂字體 */
@@ -29,7 +31,7 @@ html, body {
 }
 
 body {
-  @apply bg-slate-50 text-slate-800;
+  @apply text-slate-800;
   font-family: "Noto Sans CJK TC", "Noto Sans TC", "Noto Sans", "思源黑體", "微軟正黑體", "Arial", sans-serif;
 }
 

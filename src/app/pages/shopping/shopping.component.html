@@ -185,7 +185,7 @@
 
     <div class="px-5 py-3.5 flex items-center justify-between text-white"
          style="background-color: #003153;">
-      <h3 class="text-sm font-extrabold">新增購物店家 / 必買清單</h3>
+      <h3 class="text-sm font-extrabold">{{ editingId ? '編輯' : '新增購物店家' }}</h3>
       <button type="button" (click)="closeAddModal()" class="text-white/80 text-base font-bold px-1">✕</button>
     </div>
 
@@ -237,11 +237,11 @@
                 class="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">
           取消
         </button>
-        <button type="button" (click)="addItem()"
+        <button type="button" (click)="saveItem()"
                 [disabled]="!form.name.trim()"
                 class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white disabled:opacity-40"
                 style="background-color: #003153;">
-          加入清單
+          {{ editingId ? '儲存修改' : '加入清單' }}
         </button>
       </div>
     </div>
