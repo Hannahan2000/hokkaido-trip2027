@@ -5,7 +5,7 @@
   background: linear-gradient(135deg, #003153 0%, #004b7a 60%, #001f35 100%);
 }
 .bg-prussian-soft {
-  background-color: #edf3f7;
+  background-color: #eff6ff;
 }
 .text-prussian {
   color: #003153;
@@ -14,48 +14,56 @@
   border-color: #003153;
 }
 .border-prussian-soft {
-  border-color: #c8dae6;
+  border-color: #bfdbfe;
 }
+
+/* 白底卡片 + 柔和淺灰邊框，與主畫面/翻譯/購物清單一致 */
 .ledger-card {
-  background-color: #003153;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
 .ledger-input {
-  background-color: #001b2e;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #f8fafc;
-  border-radius: 8px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #1e293b;
+  border-radius: 10px;
   outline: none;
+  transition: all 0.2s ease;
   &::placeholder {
     color: #94a3b8;
   }
   &:focus {
-    border-color: #ffffff;
+    background-color: #ffffff;
+    border-color: #60a5fa;
   }
   option {
-    background-color: #00223b;
-    color: #f8fafc;
+    background-color: #ffffff;
+    color: #1e293b;
   }
 }
 
 .ledger-tab-bar {
-  background-color: #001b2e;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  background-color: #eff6ff;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
 }
 
+/* 深藍重點色保留給選中分頁與主要按鈕 */
 .ledger-tab-active {
-  background-color: #ffffff;
-  color: #003153;
+  background-color: #003153;
+  color: #ffffff;
   font-weight: 700;
-  border-radius: 8px;
+  border-radius: 9px;
+  box-shadow: 0 2px 6px rgba(0, 49, 83, 0.18);
 }
 
 .ledger-tab-idle {
-  color: rgba(255, 255, 255, 0.8);
-  border-radius: 8px;
+  color: #475569;
+  font-weight: 600;
+  border-radius: 9px;
   transition: all 0.2s ease;
   &:hover {
     background-color: #ffffff;
@@ -63,61 +71,61 @@
   }
 }
 
-/* 選取狀態：純白底 + 普魯士藍字 */
+/* 選取狀態：普魯士藍底 + 白字 */
 .ledger-btn-active {
-  background-color: #ffffff;
-  color: #003153;
-  font-weight: 700;
-  border: 1px solid #ffffff;
-  border-radius: 8px;
-}
-
-/* 未選取狀態：hover 一律變白底藍字 */
-.ledger-btn-idle {
-  background-color: #001b2e;
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 8px;
-  transition: all 0.2s ease;
-  &:hover {
-    background-color: #ffffff;
-    color: #003153;
-    border-color: #ffffff;
-  }
-}
-
-/* 頂部返回鈕、身分切換鈕等通用 hover 變白 */
-.ledger-hover-white {
   background-color: #003153;
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
+  font-weight: 700;
+  border: 1px solid #003153;
+  border-radius: 10px;
+}
+
+/* 未選取狀態：白底淺邊框 */
+.ledger-btn-idle {
+  background-color: #ffffff;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
   transition: all 0.2s ease;
   &:hover {
-    background-color: #ffffff;
+    background-color: #eff6ff;
     color: #003153;
-    border-color: #ffffff;
+    border-color: #93c5fd;
   }
 }
 
-/* 幣別按鈕未選取時 hover 變白 */
-.ledger-curr-idle {
-  background-color: #001b2e;
-  color: #ffffff;
+/* 頂部身分切換鈕等通用按鈕 */
+.ledger-hover-white {
+  background-color: #ffffff;
+  color: #003153;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
   transition: all 0.2s ease;
   &:hover {
-    background-color: #ffffff;
+    background-color: #eff6ff;
+    border-color: #60a5fa;
+  }
+}
+
+/* 幣別切換 */
+.ledger-curr-idle {
+  background-color: #f8fafc;
+  color: #64748b;
+  transition: all 0.2s ease;
+  &:hover {
+    background-color: #eff6ff;
     color: #003153;
   }
 }
 
 .ledger-curr-active {
-  background-color: #ffffff;
-  color: #003153;
+  background-color: #003153;
+  color: #ffffff;
 }
 
+/* 結算重點卡保留深藍漸層作為視覺焦點 */
 .ledger-settle-hero {
-  background: linear-gradient(135deg, #004675 0%, #003153 60%, #001b2e 100%);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 14px;
+  background: linear-gradient(135deg, #004675 0%, #003153 60%, #00223b 100%);
+  border: 1px solid rgba(0, 49, 83, 0.2);
+  border-radius: 16px;
 }

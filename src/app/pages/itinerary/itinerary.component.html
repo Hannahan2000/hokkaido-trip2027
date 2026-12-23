@@ -1,21 +1,36 @@
-<!-- 最外層容器：設定 overflow-hidden 防止出現雙層捲軸 -->
-<div class="h-screen flex flex-col pt-2 animate-fade-in relative overflow-hidden">
+<!-- 單一滾動結構（配合外層 main 滾動與共用 TOP 按鈕），頂部標題與 Day 1~9 緊貼頂端無縫隙 -->
+<div class="animate-fade-in relative pb-24 -mt-3">
 
-  <!-- 1. 水平滑動的日期選擇器 -->
-  <div class="flex overflow-x-auto no-scrollbar gap-3 px-4 py-3 shrink-0">
-    <button *ngFor="let day of days"
-            (click)="selectDay(day.dayId)"
-            class="flex flex-col items-center min-w-[72px] py-2.5 rounded-xl transition-all border"
-            [ngClass]="selectedDayId === day.dayId ? 'bg-blue-500 text-white border-blue-500 shadow-md scale-105' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'">
-      <span class="text-[10px] font-medium opacity-80">{{ day.date }}</span>
-      <span class="text-sm font-bold mt-0.5">{{ isNumber(day.dayId) ? 'Day ' : '' }}{{ day.dayId }}</span>
-    </button>
+  <!-- 1. 置頂固定區：標題列（返回主畫面 + 旅遊行程）＋ 水平滑動 Day 1~9 選擇器 -->
+  <div class="sticky top-0 z-20 -mx-4 px-4 pt-3 pb-2.5 bg-white border-b border-slate-200/80 shadow-xs space-y-2.5">
+    <!-- 頂部大標 + 返回主畫面（與旅遊帳本一致） -->
+    <div class="flex items-center gap-2">
+      <button type="button" routerLink="/home"
+              class="p-1.5 rounded-lg bg-white text-slate-600 border border-slate-200 hover:bg-blue-50 hover:text-blue-500 hover:border-blue-200 active:scale-95 transition-all"
+              title="返回主畫面">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"></path>
+        </svg>
+      </button>
+      <h2 class="text-[#003153] font-extrabold text-lg flex items-center gap-1.5">🗓️ 旅遊行程</h2>
+    </div>
+
+    <!-- 水平滑動日期選擇器 -->
+    <div class="flex overflow-x-auto no-scrollbar gap-2.5 py-0.5">
+      <button *ngFor="let day of days"
+              (click)="selectDay(day.dayId)"
+              class="flex flex-col items-center min-w-[68px] py-2 rounded-xl transition-all border shrink-0"
+              [ngClass]="selectedDayId === day.dayId ? 'bg-blue-500 text-white border-blue-500 shadow-md scale-[1.03]' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'">
+        <span class="text-[10px] font-medium opacity-80">{{ day.date }}</span>
+        <span class="text-sm font-bold mt-0.5">{{ isNumber(day.dayId) ? 'Day ' : '' }}{{ day.dayId }}</span>
+      </button>
+    </div>
   </div>
 
-  <!-- 2. 行程時間軸區塊 (獨立滾動區域) -->
-  <div class="flex-1 overflow-y-auto px-4 pt-4 pb-32">
+  <!-- 2. 行程主內容區 -->
+  <div class="pt-4">
 
-    <!-- 🗺️ 今日動線分佈與地圖卡片 (結合方案 1 & 方案 2) -->
+    <!-- 🗺️ 今日動線分佈與地圖卡片 -->
     <div *ngIf="currentDay?.areaSummary" class="bg-white rounded-2xl p-3 mb-5 border border-slate-100 shadow-sm transition-all">
       <div class="flex items-start justify-between gap-3">
         <div class="flex-1 min-w-0">
@@ -30,7 +45,6 @@
 
         <!-- 按鈕操作區 -->
         <div class="flex items-center gap-1.5 shrink-0 pt-0.5 whitespace-nowrap">
-          <!-- 方案 1：展開 / 收合地圖預覽 -->
           <button (click)="toggleMap()"
                   class="text-[11px] font-bold py-1.5 px-3 rounded-lg border transition-all flex items-center gap-1 active:scale-95"
                   [ngClass]="isMapExpanded ? 'bg-blue-500 text-white border-blue-500 shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'">
@@ -38,7 +52,6 @@
             <span>{{ isMapExpanded ? '收合地圖' : '地圖' }}</span>
           </button>
 
-          <!-- 方案 2：外連 Google Maps App 路線規劃 -->
           <a *ngIf="currentGoogleMapsRouteUrl"
              [href]="currentGoogleMapsRouteUrl"
              target="_blank"
@@ -52,7 +65,7 @@
         </div>
       </div>
 
-      <!-- 嵌入式地圖區塊 (方案 1：點擊展開) -->
+      <!-- 嵌入式地圖區塊 -->
       <div *ngIf="isMapExpanded" class="mt-3 pt-3 border-t border-slate-100 animate-fade-in">
         <div class="relative w-full h-48 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shadow-inner">
           <iframe [src]="currentMapEmbedUrl"
@@ -62,67 +75,172 @@
                   referrerpolicy="no-referrer-when-downgrade">
           </iframe>
         </div>
-        <div class="mt-2 flex justify-between items-center text-[11px] text-slate-400 px-1 text-xs">
-          <!-- <button (click)="isMapExpanded = false" class="text-blue-500 hover:underline font-medium">收起地圖 ▴</button> -->
-        </div>
       </div>
     </div>
 
-    <h3 class="text-slate-800 font-bold text-lg mb-5 flex items-center justify-between">
-      <span>🗓️ {{ currentDay?.title }}</span>
-      <button (click)="addActivity()" class="whitespace-nowrap text-xs bg-blue-100 text-blue-600 px-3 py-1.5 rounded-full font-bold active:scale-95 transition-transform">＋ 新增</button>
-    </h3>
+    <!-- 標題與「排序 / 新增」或「完成」按鈕 -->
+    <div class="flex items-center justify-between gap-2 mb-4">
+      <h3 class="text-slate-800 font-bold text-lg leading-snug min-w-0">
+        🗓️ {{ currentDay?.title }}
+      </h3>
 
-    <!-- 加上 cdkDropList 與拖曳完成的事件綁定 -->
-    <div class="space-y-0" cdkDropList (cdkDropListDropped)="drop($event)">
-
-      <!-- 加上 cdkDrag -->
-      <div *ngFor="let act of currentDay?.activities; let i = index" cdkDrag class="flex gap-3 group">
-
-        <!-- 左側：時間軸與圓點 -->
-        <div class="flex flex-col items-center w-6 shrink-0">
-          <div class="w-4 h-4 mt-1.5 rounded-full bg-blue-500 border-[3px] border-white shadow-sm shrink-0"></div>
-          <div *ngIf="i !== currentDay!.activities.length - 1" class="w-0.5 bg-blue-100 flex-1 my-1"></div>
-        </div>
-
-        <!-- 右側：行程卡片與交通資訊 -->
-        <div class="flex-1 pb-4 relative">
-
-          <div (click)="editActivity(act)" class="bg-white rounded-xl p-3.5 shadow-sm border border-slate-100 active:scale-[0.98] transition-transform cursor-pointer hover:shadow-md pr-10">
-            <div class="flex justify-between items-start mb-2">
-              <span class="text-blue-600 font-bold text-xs bg-blue-50 px-2 py-1 rounded-md">{{ act.time }}</span>
-              <span class="text-lg">{{ getIcon(act.type) }}</span>
-            </div>
-
-            <h4 class="font-bold text-slate-800 text-base leading-tight">{{ act.title }}</h4>
-
-            <div *ngIf="act.location || act.note" class="text-xs text-slate-500 mt-2 space-y-1.5 bg-slate-50 p-2 rounded-lg">
-              <p *ngIf="act.location" class="flex gap-1.5 items-start"><span class="shrink-0">📍</span> <span>{{ act.location }}</span></p>
-              <p *ngIf="act.note" class="flex gap-1.5 items-start"><span class="shrink-0">💡</span> <span>{{ act.note }}</span></p>
-            </div>
-          </div>
-
-          <!-- 拖曳把手 (cdkDragHandle)：獨立放在卡片右側，只抓這裡才能拖曳 -->
-          <div cdkDragHandle class="absolute right-2 top-2 p-3 text-slate-300 hover:text-blue-500 active:text-blue-600 active:cursor-grabbing cursor-grab transition-colors" (click)="$event.stopPropagation()">
-            <!-- 漢堡選單小圖示代表可拖曳 -->
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path>
-            </svg>
-          </div>
-
-          <div *ngIf="act.transit && i !== currentDay!.activities.length - 1" class="text-xs text-slate-400 mt-3 flex items-center gap-2 font-medium pl-2">
-            <span class="text-[10px]">🔻</span> {{ act.transit }}
-          </div>
-        </div>
-
-        <!-- 拖曳時的視覺佔位符 (讓排版不會在拖曳時崩塌) -->
-        <div *cdkDragPlaceholder class="opacity-30 border-2 border-dashed border-blue-400 rounded-xl bg-blue-50"></div>
-
+      <!-- 非排序模式：顯示「排序」與「＋ 新增」 -->
+      <div *ngIf="!isSortMode" class="flex items-center gap-1.5 shrink-0">
+        <button type="button" (click)="enterSortMode()"
+                class="whitespace-nowrap text-xs bg-white text-slate-600 border border-slate-200 px-3 py-1.5 rounded-full font-bold active:scale-95 transition-transform flex items-center gap-1 shadow-xs">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>
+          </svg>
+          <span>排序</span>
+        </button>
+        <button type="button" (click)="addActivity(false)"
+                class="whitespace-nowrap text-xs bg-blue-100 text-blue-600 px-3 py-1.5 rounded-full font-bold active:scale-95 transition-transform">
+          ＋ 新增
+        </button>
       </div>
+
+      <!-- 排序模式中：右上角僅顯示「完成」 -->
+      <button *ngIf="isSortMode" type="button" (click)="exitSortMode()"
+              style="background-color: #003153;"
+              class="whitespace-nowrap text-xs text-white px-4 py-1.5 rounded-full font-bold shadow-sm active:scale-95 transition-transform shrink-0">
+        ✓ 完成
+      </button>
     </div>
 
-    <!-- 3. 底部輔助操作區：還原預設行程 -->
-    <div class="mt-8 mb-6 flex flex-col items-center justify-center gap-1.5">
+    <!-- 排序模式提示條 -->
+    <div *ngIf="isSortMode"
+         class="mb-4 px-3.5 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-[#003153] font-bold flex items-center gap-2 animate-fade-in">
+      <span>↕️</span>
+      <span>排序模式：長按拖曳卡片調整順序，也可將下方「備案行程」直接拖進主行程列！</span>
+    </div>
+
+    <!-- 主行程 + 備案行程共用 cdkDropListGroup，排序時可互相拖曳 -->
+    <div cdkDropListGroup *ngIf="currentDay">
+
+      <!-- 主行程時間軸列表 -->
+      <div class="space-y-0 min-h-[48px]"
+           cdkDropList
+           [cdkDropListData]="currentDay.activities"
+           (cdkDropListDropped)="drop($event)">
+
+        <div *ngFor="let act of currentDay.activities; let i = index"
+             cdkDrag
+             [cdkDragDisabled]="!isSortMode"
+             class="flex gap-3 group">
+
+          <!-- 左側：時間軸與圓點 -->
+          <div class="flex flex-col items-center w-6 shrink-0">
+            <div class="w-4 h-4 mt-1.5 rounded-full bg-blue-500 border-[3px] border-white shadow-sm shrink-0"></div>
+            <div *ngIf="i !== currentDay.activities.length - 1" class="w-0.5 bg-blue-100 flex-1 my-1"></div>
+          </div>
+
+          <!-- 右側：行程卡片與交通資訊 -->
+          <div class="flex-1 pb-4 relative">
+            <div (click)="editActivity(act, false)"
+                 [ngClass]="isSortMode ? 'pr-11 border-blue-200 bg-blue-50/20 cursor-grab active:cursor-grabbing' : 'active:scale-[0.98] cursor-pointer hover:shadow-md'"
+                 class="bg-white rounded-xl p-3.5 shadow-sm border border-slate-100 transition-all">
+              <div class="flex justify-between items-start mb-2">
+                <span class="text-blue-600 font-bold text-xs bg-blue-50 px-2 py-1 rounded-md">{{ act.time }}</span>
+                <span class="text-lg">{{ getIcon(act.type) }}</span>
+              </div>
+
+              <h4 class="font-bold text-slate-800 text-base leading-tight">{{ act.title }}</h4>
+
+              <div *ngIf="act.location || act.note" class="text-xs text-slate-500 mt-2 space-y-1.5 bg-slate-50 p-2 rounded-lg">
+                <p *ngIf="act.location" class="flex gap-1.5 items-start"><span class="shrink-0">📍</span> <span>{{ act.location }}</span></p>
+                <p *ngIf="act.note" class="flex gap-1.5 items-start"><span class="shrink-0">💡</span> <span>{{ act.note }}</span></p>
+              </div>
+            </div>
+
+            <!-- 拖曳把手：僅在排序模式顯示 -->
+            <div *ngIf="isSortMode"
+                 cdkDragHandle
+                 class="absolute right-1.5 top-2 p-2.5 text-[#003153]/70 active:text-[#003153] cursor-grab active:cursor-grabbing"
+                 (click)="$event.stopPropagation()">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path>
+              </svg>
+            </div>
+
+            <div *ngIf="act.transit && i !== currentDay.activities.length - 1" class="text-xs text-slate-400 mt-3 flex items-center gap-2 font-medium pl-2">
+              <span class="text-[10px]">🔻</span> {{ act.transit }}
+            </div>
+          </div>
+
+          <!-- 拖曳佔位符 -->
+          <div *cdkDragPlaceholder class="opacity-30 border-2 border-dashed border-blue-400 rounded-xl bg-blue-50 min-h-[72px] mb-3"></div>
+        </div>
+      </div>
+
+      <!-- ============================================== -->
+      <!-- ⭐ 當日備案行程區（位於還原行程上方，排序模式可直接拖入主行程） -->
+      <!-- ============================================== -->
+      <div class="mt-6 pt-5 border-t border-dashed border-slate-200">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-extrabold text-[#003153]">📌 當日順路備案</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600">
+              {{ currentDay.backups.length }}
+            </span>
+          </div>
+          <button *ngIf="!isSortMode" type="button" (click)="addActivity(true)"
+                  class="text-[11px] font-bold text-slate-500 bg-white border border-slate-200 px-2.5 py-1 rounded-full active:scale-95 transition-transform">
+            ＋ 加備案
+          </button>
+        </div>
+
+        <div class="space-y-2.5 min-h-[60px] rounded-2xl p-2 transition-colors"
+             [ngClass]="isSortMode ? 'bg-blue-50/50 border-2 border-dashed border-blue-200' : ''"
+             cdkDropList
+             [cdkDropListData]="currentDay.backups"
+             (cdkDropListDropped)="drop($event)">
+
+          <div *ngIf="currentDay.backups.length === 0"
+               class="text-center py-5 px-3 rounded-xl bg-white/70 border border-dashed border-slate-200 text-xs text-slate-400">
+            {{ isSortMode ? '可將上方主行程拖移到這裡暫存為備案' : '這一天目前沒有備案，可點右上角「＋ 加備案」新增' }}
+          </div>
+
+          <div *ngFor="let bAct of currentDay.backups"
+               cdkDrag
+               [cdkDragDisabled]="!isSortMode"
+               class="relative">
+            <div (click)="editActivity(bAct, true)"
+                 [ngClass]="isSortMode ? 'pr-11 border-blue-200 cursor-grab active:cursor-grabbing' : 'active:scale-[0.98] cursor-pointer hover:shadow-sm'"
+                 class="bg-white/95 rounded-xl p-3 border border-slate-200/80 border-l-4 transition-all"
+                 style="border-left-color: #60a5fa;">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-sm shrink-0">{{ getIcon(bAct.type) }}</span>
+                  <h4 class="font-bold text-slate-800 text-sm truncate">{{ bAct.title }}</h4>
+                </div>
+                <span *ngIf="bAct.location" class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">
+                  📍 {{ bAct.location }}
+                </span>
+              </div>
+              <p *ngIf="bAct.note" class="text-xs text-slate-500 leading-relaxed mt-1">
+                💡 {{ bAct.note }}
+              </p>
+            </div>
+
+            <!-- 拖曳把手：僅在排序模式顯示 -->
+            <div *ngIf="isSortMode"
+                 cdkDragHandle
+                 class="absolute right-1.5 top-1/2 -translate-y-1/2 p-2.5 text-[#003153]/70 active:text-[#003153] cursor-grab active:cursor-grabbing"
+                 (click)="$event.stopPropagation()">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path>
+              </svg>
+            </div>
+
+            <div *cdkDragPlaceholder class="opacity-30 border-2 border-dashed border-blue-400 rounded-xl bg-blue-50 min-h-[60px]"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 3. 底部輔助操作區：還原預設行程（底部留足空間避免被 Footer 擋住） -->
+    <div class="mt-8 mb-10 pb-10 flex flex-col items-center justify-center gap-1.5">
       <button (click)="resetToDefault()"
               class="text-xs text-slate-400 hover:text-rose-500 active:scale-95 transition-all flex items-center gap-1.5 py-2 px-3.5 rounded-full border border-slate-200 bg-white shadow-xs hover:border-slate-300">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -145,24 +263,25 @@
   (cancel)="closeModal()"
   (confirm)="executeModalAction()">
 </app-confirm-modal>
+
 <!-- ============================================== -->
 <!-- ⬇️ 編輯 / 詳細資訊 Bottom Sheet ⬇️ -->
 <!-- ============================================== -->
 
-<!-- 1. 背景黑色半透明遮罩 (點擊背景也能關閉) -->
+<!-- 1. 背景黑色半透明遮罩 -->
 <div *ngIf="editingAct"
      class="fixed inset-0 bg-black/40 z-[60] transition-opacity duration-300"
      [ngClass]="isSheetAnimating ? 'opacity-100' : 'opacity-0'"
      (click)="closeSheet()">
 </div>
 
-<!-- 2. 底部詳細頁區塊：明確限制高度在 Header 下方，避免頂到最上面被 Header 蓋住 -->
+<!-- 2. 底部詳細頁區塊 -->
 <div *ngIf="editingAct"
      [ngClass]="isSheetAnimating ? 'translate-y-0' : 'translate-y-full'"
      style="height: 75vh; max-height: calc(100vh - env(safe-area-inset-top, 0px) - 100px); overflow: hidden;"
      class="fixed bottom-0 left-0 w-full bg-slate-50 rounded-t-3xl z-[70] shadow-2xl flex flex-col transition-transform duration-300 ease-out">
 
-  <!-- 頂部把手區塊 (點擊或下滑都可關閉) -->
+  <!-- 頂部把手區塊 -->
   <div class="w-full shrink-0 flex justify-center pt-3 pb-2 cursor-pointer"
        (click)="closeSheet()"
        (touchstart)="onTouchStart($event)"
@@ -170,9 +289,11 @@
     <div class="w-12 h-1.5 bg-slate-300 rounded-full"></div>
   </div>
 
-  <!-- 固定標題列（不會跟著表單捲走，隨時能點 X 關閉） -->
+  <!-- 固定標題列 -->
   <div class="shrink-0 flex justify-between items-center px-6 pb-3 border-b border-slate-200/70">
-    <h3 class="font-bold text-xl text-slate-800">{{ isNew ? '新增行程' : '行程' }}</h3>
+    <h3 class="font-bold text-xl text-slate-800">
+      {{ isNew ? (editingFromBackup ? '新增備案' : '新增行程') : (editingFromBackup ? '編輯備案' : '行程') }}
+    </h3>
     <div class="flex items-center gap-2">
       <button *ngIf="!isNew" type="button" (click)="deleteActivity()"
               class="text-slate-500 hover:text-red-400 active:scale-90 transition-transform p-2">
@@ -180,7 +301,6 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
         </svg>
       </button>
-      <!-- 明確的關閉按鈕 -->
       <button type="button" (click)="closeSheet()"
               class="w-8 h-8 rounded-full bg-slate-200/80 text-slate-600 flex items-center justify-center active:scale-90 transition-transform">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -191,17 +311,15 @@
   </div>
 
   <div class="flex-1 min-h-0 overflow-y-auto px-6 pt-4 pb-28">
-
-    <!-- 簡易表單：統一加入 bg-white, border-slate-200, p-3, rounded-xl -->
     <div class="space-y-4 pb-8">
 
-<div>
-  <label class="text-xs text-slate-500 font-bold mb-1.5 block">時間</label>
-  <input type="time"
-         [value]="editingAct.time"
-         (input)="editingAct.time = $any($event.target).value"
-         class="w-full p-3 rounded-xl border border-slate-200 bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 outline-none transition-all text-sm appearance-none">
-</div>
+      <div>
+        <label class="text-xs text-slate-500 font-bold mb-1.5 block">時間</label>
+        <input type="time"
+               [value]="editingAct.time"
+               (input)="editingAct.time = $any($event.target).value"
+               class="w-full p-3 rounded-xl border border-slate-200 bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 outline-none transition-all text-sm appearance-none">
+      </div>
 
       <div>
         <label class="text-xs text-slate-500 font-bold mb-1.5 block">類別</label>
@@ -242,7 +360,7 @@
       </div>
 
       <button (click)="saveActivity()" class="w-full mt-4 bg-blue-500 hover:bg-blue-600 text-white font-bold py-3.5 rounded-xl shadow-md active:scale-[0.98] transition-all">
-        儲存行程
+        {{ editingFromBackup ? '儲存備案' : '儲存行程' }}
       </button>
 
       <a *ngIf="!isNew && editingAct.mapUrl" [href]="editingAct.mapUrl" target="_blank" class="block w-full mt-3 bg-white hover:bg-slate-50 text-blue-500 border border-blue-200 font-bold py-3.5 rounded-xl shadow-sm text-center active:scale-[0.98] transition-all">

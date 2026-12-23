@@ -1,40 +1,28 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
+import { CdkDragDrop, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
+import { Subscription } from 'rxjs';
+import { ItineraryService, Activity, DayPlan } from '../../services/itinerary.service';
 
-export interface Activity {
-  id: number;
-  time: string;
-  title: string;
-  location?: string;
-  mapUrl?: string;
-  note?: string;
-  transit?: string; // 中間交通資訊
-  type: 'flight' | 'hotel' | 'food' | 'spot' | 'transport'| 'taxi';
-}
-
-export interface DayPlan {
-  dayId: number | string;
-  date: string;
-  title: string;
-  activities: Activity[];
-  areaSummary?: string; // 今日動線摘要 (方案 2)
-  mapQuery?: string;    // 今日地圖搜尋中心/關鍵字 (方案 1)
-}
+export { Activity, DayPlan };
 
 @Component({
   selector: 'app-itinerary',
   templateUrl: './itinerary.component.html',
   styleUrls: ['./itinerary.component.scss']
 })
-export class ItineraryComponent implements OnInit {
+export class ItineraryComponent implements OnInit, OnDestroy {
   selectedDayId: number | string = 1;
   days: DayPlan[] = [];
   showResetModal: boolean = false;
+
+  // 排序模式狀態（開啟後才可拖曳排序，且不觸發明細檢視）
+  isSortMode = false;
+
   // 統一控管彈窗的所有狀態與文字
   modalConfig = {
     isOpen: false,
-    mode: '', // 用來記錄現在是要 'reset' 還是 'delete'
+    mode: '', // 'reset' | 'delete'
     title: '',
     message: '',
     confirmText: ''
@@ -46,16 +34,44 @@ export class ItineraryComponent implements OnInit {
   // 編輯面板狀態
   isSheetOpen = false;
   editingAct: Partial<Activity> | null = null;
+  editingFromBackup = false;
   isNew = false;
   isClosing = false;
   private touchStartY = 0;
-  // 新增這個變數來專門控制動畫
   isSheetAnimating = false;
 
-  constructor(private sanitizer: DomSanitizer) {}
+  private remoteSub?: Subscription;
+
+  constructor(
+    private sanitizer: DomSanitizer,
+    private itineraryService: ItineraryService
+  ) {}
 
   ngOnInit() {
-    this.loadData();
+    this.loadLocalData();
+
+    // 訂閱 Firebase 雲端即時行程同步
+    this.remoteSub = this.itineraryService.remoteDays$.subscribe(remoteDays => {
+      if (remoteDays === undefined) return; // 尚未收到初次雲端回應
+
+      if (remoteDays === null) {
+        // 雲端尚未建立行程資料：將目前預設行程自動上傳初始化
+        this.itineraryService.saveDays(this.days).catch(err => {
+          console.warn('初始化雲端行程失敗：', err);
+        });
+      } else {
+        // 雲端已有資料：同步更新到畫面與本機快取
+        this.days = this.normalizeDays(remoteDays);
+        if (!this.days.some(d => d.dayId === this.selectedDayId)) {
+          this.selectedDayId = 1;
+        }
+        localStorage.setItem('hokkaido_itinerary', JSON.stringify(this.days));
+      }
+    });
+  }
+
+  ngOnDestroy() {
+    this.remoteSub?.unsubscribe();
   }
 
   isNumber(val: any): boolean {
@@ -67,12 +83,21 @@ export class ItineraryComponent implements OnInit {
     this.isMapExpanded = !this.isMapExpanded;
   }
 
-// 取得當前日期的 Google Maps 嵌入網址 (方案 1：上方收合地圖)
+  // 進入 / 結束排序模式
+  enterSortMode() {
+    this.isSortMode = true;
+  }
+
+  exitSortMode() {
+    this.isSortMode = false;
+    this.saveData();
+  }
+
+  // 取得當前日期的 Google Maps 嵌入網址 (方案 1：上方收合地圖)
   get currentMapEmbedUrl(): SafeResourceUrl {
     const day = this.currentDay;
     if (!day) return this.sanitizer.bypassSecurityTrustResourceUrl('about:blank');
 
-    // 邏輯升級：如果有 mapQuery 就用；沒有的話，優先尋找「有附上 mapUrl」的行程當作地圖中心
     const firstSpotWithMap = day.activities.find(a => a.mapUrl);
     const query = day.mapQuery || (firstSpotWithMap ? (firstSpotWithMap.location || firstSpotWithMap.title) : day.title);
 
@@ -85,20 +110,12 @@ export class ItineraryComponent implements OnInit {
     const day = this.currentDay;
     if (!day || !day.activities || day.activities.length === 0) return '';
 
-    // 核心解法：利用 mapUrl 與 type 嚴格過濾冗贅動作
     const validStops = day.activities
       .filter(a => {
-        // 1. 只要你有貼 mapUrl，它就 100% 是一個實體地點，直接放行過關
         if (a.mapUrl) return true;
-
-        // 2. 排除所有移動過程 (flight, transport, taxi)
         if (['flight', 'transport', 'taxi'].includes(a.type)) return false;
-
-        // 3. 排除標題帶有模糊或備案字眼的項目
         const excludeKeywords = ['退房', '休息', '自由活動', '備案', '起飛', '降落', '前往機場'];
         if (excludeKeywords.some(keyword => a.title.includes(keyword))) return false;
-
-        // 4. 如果沒有 mapUrl，但它有明確寫 location 且不是交通動作，也勉強算它過關
         return !!a.location;
       })
       .map(a => a.location ? `${a.location} ${a.title}` : a.title);
@@ -115,39 +132,53 @@ export class ItineraryComponent implements OnInit {
     return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}${waypoints ? '&waypoints=' + waypoints : ''}`;
   }
 
-  // 讀取資料 (若無存檔，則載入預設 9 天骨架；若有存檔，補齊動線與地圖欄位)
-  loadData() {
+  // 整理資料結構（過濾舊版 E plan / S plan，補齊 backups / areaSummary / mapQuery）
+  private normalizeDays(rawDays: DayPlan[]): DayPlan[] {
+    const defaultDays = this.generateDefault9Days();
+    const filtered = rawDays.filter(d => d.dayId !== 'E plan' && d.dayId !== 'S plan');
+    return filtered.map(d => {
+      const def = defaultDays.find(x => x.dayId === d.dayId);
+      return {
+        ...def,
+        ...d,
+        backups: Array.isArray(d.backups) ? d.backups : (def?.backups || []),
+        areaSummary: d.areaSummary || def?.areaSummary,
+        mapQuery: d.mapQuery || def?.mapQuery
+      };
+    });
+  }
+
+  // 先從本機快取快速載入（離線也能秒開）
+  private loadLocalData() {
     const saved = localStorage.getItem('hokkaido_itinerary');
     const defaultDays = this.generateDefault9Days();
     if (saved) {
-      const parsedDays: DayPlan[] = JSON.parse(saved);
-      this.days = parsedDays.map(d => {
-        const def = defaultDays.find(x => x.dayId === d.dayId);
-        return {
-          ...def,
-          ...d,
-          areaSummary: d.areaSummary || def?.areaSummary,
-          mapQuery: d.mapQuery || def?.mapQuery
-        };
-      });
+      try {
+        this.days = this.normalizeDays(JSON.parse(saved));
+        if (!this.days.some(d => d.dayId === this.selectedDayId)) {
+          this.selectedDayId = 1;
+        }
+      } catch {
+        this.days = defaultDays;
+      }
     } else {
       this.days = defaultDays;
-      this.saveData();
     }
+    localStorage.setItem('hokkaido_itinerary', JSON.stringify(this.days));
   }
 
-  // 2. 觸發「還原行程」時，設定文字並打開彈窗
+  // 觸發「還原行程」
   resetToDefault() {
     this.modalConfig = {
       isOpen: true,
       mode: 'reset',
       title: '確定要還原成預設行程嗎？',
-      message: '這將會清除您所有的自訂修改與拖曳排序',
+      message: '這將會清除所有自訂修改與排序，並同步覆蓋雲端行程',
       confirmText: '還原'
     };
   }
 
-  // 3. 觸發「單筆刪除」時，設定文字並打開彈窗
+  // 觸發「單筆刪除」
   deleteActivity() {
     if (!this.editingAct || !this.currentDay) return;
     this.modalConfig = {
@@ -159,36 +190,54 @@ export class ItineraryComponent implements OnInit {
     };
   }
 
-  // 4. 共用的關閉彈窗
   closeModal() {
     this.modalConfig.isOpen = false;
   }
 
-  // 5. 統一的執行樞紐（看 mode 決定要執行哪件事）
   executeModalAction() {
     if (this.modalConfig.mode === 'reset') {
       localStorage.removeItem('hokkaido_itinerary');
       this.days = this.generateDefault9Days();
+      this.selectedDayId = 1;
+      this.isSortMode = false;
       this.saveData();
     } else if (this.modalConfig.mode === 'delete') {
       if (this.editingAct && this.currentDay) {
-        this.currentDay.activities = this.currentDay.activities.filter(a => a.id !== this.editingAct!.id);
+        if (this.editingFromBackup) {
+          this.currentDay.backups = this.currentDay.backups.filter(a => a.id !== this.editingAct!.id);
+        } else {
+          this.currentDay.activities = this.currentDay.activities.filter(a => a.id !== this.editingAct!.id);
+        }
         this.saveData();
-        this.closeSheet(); // 順便關閉編輯面板
+        this.closeSheet();
       }
     }
-    this.closeModal(); // 執行完關閉彈窗
+    this.closeModal();
   }
 
+  // 支援主行程內排序、備案區內排序，以及「備案區 ⇄ 主行程」跨區拖曳
   drop(event: CdkDragDrop<Activity[]>) {
-    if (this.currentDay) {
-      moveItemInArray(this.currentDay.activities, event.previousIndex, event.currentIndex);
-      this.saveData();
+    if (!this.currentDay || !this.isSortMode) return;
+
+    if (event.previousContainer === event.container) {
+      moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
+    } else {
+      transferArrayItem(
+        event.previousContainer.data,
+        event.container.data,
+        event.previousIndex,
+        event.currentIndex
+      );
     }
+    this.saveData();
   }
 
+  // 同步儲存到本機快取 + Firebase 雲端
   saveData() {
     localStorage.setItem('hokkaido_itinerary', JSON.stringify(this.days));
+    this.itineraryService.saveDays(this.days).catch(err => {
+      console.warn('雲端同步行程失敗（已暫存於本機）：', err);
+    });
   }
 
   get currentDay() {
@@ -197,13 +246,15 @@ export class ItineraryComponent implements OnInit {
 
   selectDay(id: number | string) {
     this.selectedDayId = id;
+    this.isSortMode = false;
   }
 
   // --- CRUD 功能 ---
 
   // 打開面板 (新增)
-  addActivity() {
+  addActivity(toBackup: boolean = false) {
     this.isNew = true;
+    this.editingFromBackup = toBackup;
     this.editingAct = {
       id: Date.now(),
       time: '10:00',
@@ -220,10 +271,12 @@ export class ItineraryComponent implements OnInit {
     }, 10);
   }
 
-  // 打開面板 (編輯/查看細節)
-  editActivity(act: Activity) {
+  // 打開面板 (編輯/查看細節) - 排序模式中不觸發
+  editActivity(act: Activity, fromBackup: boolean = false) {
+    if (this.isSortMode) return;
     this.isNew = false;
-    this.editingAct = { ...act }; // 複製一份出來編輯
+    this.editingFromBackup = fromBackup;
+    this.editingAct = { ...act };
     this.isSheetOpen = true;
     setTimeout(() => {
       this.isSheetAnimating = true;
@@ -234,14 +287,14 @@ export class ItineraryComponent implements OnInit {
   saveActivity() {
     if (!this.editingAct || !this.editingAct.title || !this.currentDay) return;
 
+    const targetList = this.editingFromBackup ? this.currentDay.backups : this.currentDay.activities;
+
     if (this.isNew) {
-      // 新增：加入陣列後依時間排序
-      this.currentDay.activities.push(this.editingAct as Activity);
+      targetList.push(this.editingAct as Activity);
     } else {
-      // 修改：找出原本的並替換
-      const index = this.currentDay.activities.findIndex(a => a.id === this.editingAct!.id);
+      const index = targetList.findIndex(a => a.id === this.editingAct!.id);
       if (index !== -1) {
-        this.currentDay.activities[index] = this.editingAct as Activity;
+        targetList[index] = this.editingAct as Activity;
       }
     }
 
@@ -249,15 +302,14 @@ export class ItineraryComponent implements OnInit {
     this.closeSheet();
   }
 
-  // 🔴 1. 找到你原本用來「打開」編輯視窗的 Function
   openEditModal(activity: any): void {
+    if (this.isSortMode) return;
     this.editingAct = activity;
     setTimeout(() => {
       this.isSheetAnimating = true;
     }, 10);
   }
 
-  // 🔴 2. 修改你剛剛寫的關閉 Function
   closeSheet(): void {
     this.isSheetAnimating = false;
     setTimeout(() => {
@@ -269,7 +321,6 @@ export class ItineraryComponent implements OnInit {
     this.touchStartY = event.changedTouches[0].screenY;
   }
 
-  // 🔴 3. 確保向下滑動關閉的邏輯也是呼叫 closeSheet()
   onTouchEnd(event: TouchEvent): void {
     const touchEndY = event.changedTouches[0].screenY;
     const swipeDistance = touchEndY - this.touchStartY;
@@ -280,11 +331,11 @@ export class ItineraryComponent implements OnInit {
 
   // 自動轉換類別為圖示
   getIcon(type: string) {
-    const icons = { flight: '✈️', hotel: '🏨', food: '🍽️', spot: '📍', transport: '🚆' };
+    const icons = { flight: '✈️', hotel: '🏨', food: '🍽️', spot: '📍', transport: '🚆', taxi: '🚕' };
     return icons[type as keyof typeof icons] || '🔸';
   }
 
-  // 產生 9 天預設骨架與詳細行程
+  // 產生 9 天預設骨架與各天順路備案區（已整合原 E plan、S plan 與 Google 清單備案）
   private generateDefault9Days(): DayPlan[] {
     return [
       {
@@ -300,12 +351,16 @@ export class ItineraryComponent implements OnInit {
           { id: 102, time: '11:00', title: 'SCENTICA Busan', location: '田浦', type: 'spot', note: '香水店', transit: '', mapUrl: 'https://maps.app.goo.gl/xUWmeqGK8wbewKBb6' },
           { id: 103, time: '11:20', title: '前往機場', type: 'taxi', transit: '搭車40分鐘，看是否搭計程車' },
           { id: 104, time: '11:50', title: '釜山金海機場 (PUS)', type: 'spot', transit: '' },
-          { id: 104, time: '13:50', title: '起飛', type: 'flight', transit: '起飛時間' },
+          { id: 1041, time: '13:50', title: '起飛', type: 'flight', transit: '起飛時間' },
           { id: 105, time: '16:10', title: '新千歲機場 (CTS)', type: 'spot', transit: '步行至 B1 搭乘 JR' },
           { id: 106, time: '17:00', title: 'JR 快速機場線/公車', type: 'transport', transit: '1.機場快線車程約 45 分鐘/2230日幣 2.公車車程約75分鐘，每15分鐘一班/1500日幣' },
-          { id: 107, time: '18:00', title: 'Solaria Nishitetsu hotel', location: '札幌站旁', type: 'hotel', note:'入住飯店，放好行李後出發晚餐逛街', transit: '' },
+          { id: 107, time: '18:00', title: 'Solaria Nishitetsu hotel', location: '札幌站旁', type: 'hotel', note: '入住飯店，放好行李後出發晚餐逛街', transit: '' },
           { id: 108, time: '19:00', title: '弄頭髮/逛街', type: 'spot', note: '理髮/逛街', mapUrl: '' },
           { id: 109, time: '21:00', title: 'Uokichi', location: '', type: 'food', note: '關東煮', mapUrl: 'https://maps.app.goo.gl/FDcVAQLbM3QnMDMP6' },
+        ],
+        backups: [
+          { id: 1104, time: '18:30', title: '札幌農學校', location: 'JR 札幌站', type: 'spot', note: 'JR 札幌站有店，必買北海道牛奶餅乾', mapUrl: 'https://maps.app.goo.gl/DcEKGxiAM9GyfpvF8' },
+          { id: 1009, time: '21:00', title: 'カキ小屋ルンゴカーニバル', location: '札幌薄野', type: 'food', note: '生蠔小屋，適合晚上宵夜備案', mapUrl: 'https://maps.app.goo.gl/LYssVTjjDMWJMxQq5' }
         ]
       },
       {
@@ -323,14 +378,14 @@ export class ItineraryComponent implements OnInit {
           { id: 20503, time: '14:00', title: '六花亭 小樽運河店', type: 'spot', note: '', mapUrl: 'https://maps.app.goo.gl/WZiLn8VZZeWborN26' },
           { id: 20504, time: '14:00', title: 'LeTAO', type: 'spot', note: '', mapUrl: 'https://maps.app.goo.gl/MWNFYLpPyiEeKDQp7' },
           { id: 20505, time: '14:00', title: 'ポプラファーム小樽店', type: 'spot', note: '哈蜜瓜冰淇淋', mapUrl: 'https://maps.app.goo.gl/vK954knXy69Lg6Af9' },
-          // { id: 20505, time: '14:00', title: 'ポプラファーム小樽店 哈蜜瓜冰淇淋', type: 'spot', note: '', mapUrl: '' },
-          // { id: 20505, time: '14:00', title: 'ポプラファーム小樽店 哈蜜瓜冰淇淋', type: 'spot', note: '', mapUrl: '' },
-          // { id: 20505, time: '14:00', title: 'ポプラファーム小樽店 哈蜜瓜冰淇淋', type: 'spot', note: '', mapUrl: '' },
           { id: 206, time: '15:00', title: '堺町通商店街 / 北一硝子', type: 'spot', note: '推薦 LeTAO 與北菓樓甜點，多數店家傍晚打烊', mapUrl: 'https://maps.app.goo.gl/dRNG8HQEufT7xwGY6' },
           { id: 207, time: '16:00', title: '小樽蒸汽鐘', type: 'spot', note: '每 15 分鐘噴出蒸汽，十字路口對面拍攝能將音樂盒堂完整同框', mapUrl: 'https://maps.app.goo.gl/rh22zkqY5pK1yvkH8' },
           { id: 208, time: '16:30', title: '搭 JR 準備回程 (短暫停留朝里)', type: 'transport', note: '回程記得坐左側看夕陽海景' },
           { id: 209, time: '17:30', title: '朝里站', type: 'spot', note: '絕美的日劇海景車站場景，拍完照搭下一班車回札幌', mapUrl: 'https://maps.app.goo.gl/DCdP6iV4AjPsGswS8' },
           { id: 210, time: '19:00', title: '晚餐：湯咖哩 奧芝商店', location: '時計台店', type: 'food', note: '需現場排隊，時計台分店人潮較少', mapUrl: 'https://maps.app.goo.gl/zzx5RzmxH1rVmcB67' },
+        ],
+        backups: [
+          { id: 1004, time: '19:30', title: '海膽専門店 世壱屋 札幌薄野店', location: '札幌薄野', type: 'food', note: '回札幌後的晚餐備案：五種海膽比較', mapUrl: 'https://maps.app.goo.gl/MESb3TshUkUFETTQ6' }
         ]
       },
       {
@@ -338,7 +393,6 @@ export class ItineraryComponent implements OnInit {
         areaSummary: '圓山公園 (北海道神宮) ➔ 大通公園 ➔ 時計台 ➔ 狸小路',
         mapQuery: '大通公園 札幌',
         activities: [
-
           { id: 301, time: '09:00', title: 'Tully\'s Coffee', location: '札幌 STV 北2条店', type: 'food', note: '吧台設有充電插座，喝杯皇家奶茶充飽電再出發', mapUrl: 'https://maps.app.goo.gl/uwL8iXAqHAabXM239' },
           { id: 302, time: '10:00', title: '北海道神宮 (Hokkaido Jingu)', location: '圓山公園', type: 'spot', note: '', mapUrl: 'https://maps.app.goo.gl/FTN9kYko8d716xwW6' },
           { id: 304, time: '10:00', title: '圓山公園', location: '圓山公園', type: 'spot', note: '', mapUrl: 'https://maps.app.goo.gl/spyocEfZS1QFNhY58' },
@@ -347,14 +401,23 @@ export class ItineraryComponent implements OnInit {
           { id: 307, time: '13:00', title: '北海道大學', type: 'spot', note: '雪景與建築', mapUrl: 'https://maps.app.goo.gl/axNbPW5qrvbwiyqQ7' },
           { id: 308, time: '14:00', title: '札幌諏訪神社', type: 'spot', note: '具有鳥居等傳統元素的神社，另有販售護身符', mapUrl: 'https://maps.app.goo.gl/h4pYwCtFdL1mFEw47' },
           { id: 309, time: '15:00', title: 'Essentia 香氛精油店', type: 'spot', note: '順路逛逛精油與香氣空間', mapUrl: 'https://maps.app.goo.gl/XvKNmE6x2mVDPRYR9' },
-          { id: 310, time: '16:00', title: '下午茶：佐藤本店 (芭菲)', type: 'food', note: '逛完來吃超人氣的 Parfait 休息一下，外觀精緻好拍', mapUrl:'https://maps.app.goo.gl/cX4f4woou82Ykmt27' },
-          { id: 311, time: '17:15', title: '札幌電視塔', type: 'spot', note: '吃完甜點散步過來剛好傍晚，望遠鏡能看到遠處的海與纜車', mapUrl:'https://maps.app.goo.gl/Qeck3XDtxzRJZL9h8' },
-          { id: 312, time: '17:45', title: '札幌時計台', type: 'spot', note: '代表性的木造鐘樓，內部設有關於札幌歷史的博物館。', mapUrl:'https://maps.app.goo.gl/NkXztVuCzcmRzPrr9' },
-	        { id: 31202, time: '18:00', title: 'Solaria Nishitetsu hotel', type: 'spot', note: '回飯店/取花' },
+          { id: 310, time: '16:00', title: '下午茶：佐藤本店 (芭菲)', type: 'food', note: '逛完來吃超人氣的 Parfait 休息一下，外觀精緻好拍', mapUrl: 'https://maps.app.goo.gl/cX4f4woou82Ykmt27' },
+          { id: 311, time: '17:15', title: '札幌電視塔', type: 'spot', note: '吃完甜點散步過來剛好傍晚，望遠鏡能看到遠處的海與纜車', mapUrl: 'https://maps.app.goo.gl/Qeck3XDtxzRJZL9h8' },
+          { id: 312, time: '17:45', title: '札幌時計台', type: 'spot', note: '代表性的木造鐘樓，內部設有關於札幌歷史的博物館。', mapUrl: 'https://maps.app.goo.gl/NkXztVuCzcmRzPrr9' },
+          { id: 31202, time: '18:00', title: 'Solaria Nishitetsu hotel', type: 'spot', note: '回飯店/取花' },
           { id: 313, time: '19:30', title: '海味 はちきょう 本店', type: 'food', note: '晚餐備案：老闆加鮭魚卵是店裡的 high 場，氣氛非常歡樂', mapUrl: 'https://maps.app.goo.gl/ZjD4eVd5ewpWw2G29' },
           { id: 314, time: '19:30', title: '蟹壽司「蟹鮨加藤」', location: '狸小路店', type: 'food', note: '晚餐備案：位於狸小路免受風雪影響。帝王蟹好吃，店員會協助剝殼。', mapUrl: 'https://maps.app.goo.gl/CZXNM7HRXMjpdYwg8' },
           { id: 316, time: '18:30', title: '氷雪の門 (冰雪之門)', location: '薄野', type: 'food', note: '晚餐備案：全包廂的高級螃蟹套餐，享受和服女將服務的高級感', mapUrl: 'https://maps.app.goo.gl/xxx' },
           { id: 110, time: '22:00', title: 'COCONO SUSUKINO', type: 'spot', note: '國王招牌拍照/可逛，營業到12點', mapUrl: 'https://maps.app.goo.gl/ho3HwnMdi1F6Huu28' },
+        ],
+        backups: [
+          { id: 1201, time: '10:30', title: '神宮茶屋', location: '北海道神宮境內', type: 'food', note: '逛北海道神宮順路必吃！霜淇淋與現烤福レ餅很推', mapUrl: 'https://www.google.com/maps/search/?api=1&query=神宮茶屋+北海道神宮' },
+          { id: 1202, time: '11:00', title: '札幌伏見稻荷神社', location: '圓山區', type: 'spot', note: '雪景千本鳥居，與圓山公園／北海道神宮同區域', mapUrl: 'https://www.google.com/maps/search/?api=1&query=札幌伏見稻荷神社' },
+          { id: 1007, time: '13:30', title: '北大マルシェCafé&Labo', location: '北海道大學內', type: 'food', note: '使用北大農場牛奶製成的甜點，逛北大時順路', mapUrl: 'https://maps.app.goo.gl/S3EsPCBjrAvXLNpS8' },
+          { id: 1203, time: '17:00', title: '北海道廳舊本廳舍 紅磚廳舍', location: '札幌站／Solaria 飯店旁', type: 'spot', note: '經典紅磚歷史建築，就在飯店與時計台附近', mapUrl: 'https://www.google.com/maps/search/?api=1&query=北海道廳舊本廳舍+紅磚廳舍' },
+          { id: 1001, time: '15:30', title: 'Mermaid Coffee roasters', location: '大通站附近', type: 'food', note: '店面復古有質感，手沖咖啡極佳', mapUrl: 'https://maps.app.goo.gl/q5uaaZp1bx6e2ptv7' },
+          { id: 1005, time: '16:00', title: 'Lumiere et ombre', location: '札幌市區', type: 'food', note: '精緻的高級巧克力甜點店，適合買禮盒或下午茶', mapUrl: 'https://maps.app.goo.gl/y9jA9t4kprNrsVmL9' },
+          { id: 1101, time: '16:30', title: 'プロテイン専門店 エゾボリック 札幌大通店', location: '札幌大通', type: 'spot', note: '運動營養補給品商店', mapUrl: 'https://maps.app.goo.gl/XTTy83AwoFB2AtZ37' }
         ]
       },
       {
@@ -362,56 +425,67 @@ export class ItineraryComponent implements OnInit {
         areaSummary: '札幌出發 🚆 洞爺湖畔八景 🏨 湖之栖',
         mapQuery: '洞爺湖',
         activities: [
-          { id: 302, time: '10:00', title: '北海道頓宮', location: '', type: 'spot', note: '如果前一天沒買到梅酒，可以在後續幾天去頓宮看看', mapUrl: 'https://maps.app.goo.gl/9AwJFksKVeVhzb9Y8' },
+          { id: 3021, time: '10:00', title: '北海道頓宮', location: '', type: 'spot', note: '如果前一天沒買到梅酒，可以在後續幾天去頓宮看看', mapUrl: 'https://maps.app.goo.gl/9AwJFksKVeVhzb9Y8' },
           { id: 401, time: '10:00', title: '退房', type: 'hotel', note: '從札幌飯店退房，確認行李' },
           { id: 402, time: '10:00', title: '搭乘北斗號特急前往洞爺', type: 'transport' },
           { id: 403, time: '12:00', title: 'Matsumaeya', type: 'food', note: '午餐備案，人氣首推ホタテとじ丼（滑蛋帆立貝丼）、豬排丼以及超值的酒蒸扇貝', mapUrl: 'https://maps.app.goo.gl/VNzHnAqa3VaqEdtk9' },
-          { id: 403, time: '12:00', title: 'レストラン望羊蹄', type: 'food', note: '午餐備案，供應漢堡、炒飯和西式料理的鄉村風餐廳，裝飾新奇獨特，設有露台。', mapUrl: 'https://maps.app.goo.gl/9uZ1G7ToTKvmokhi6' },
-          { id: 403, time: '12:00', title: 'カフェ＆レストラン ザ・トーヤ', type: 'food', note: '午餐備案', mapUrl: 'https://maps.app.goo.gl/JkPFG7Xyr5Jhgy3Y9' },
-          // { id: 403, time: '12:00', title: '', type: 'food', note: '午餐備案', mapUrl: '' },
-          { id: 1008, time: '12:00', title: 'Lake Hill Farm', type: 'food', note: '洞爺湖周邊的冰淇淋店，風景超美', mapUrl: 'https://maps.app.goo.gl/xxx' },
+          { id: 4031, time: '12:00', title: 'レストラン望羊蹄', type: 'food', note: '午餐備案，供應漢堡、炒飯和西式料理的鄉村風餐廳，裝飾新奇獨特，設有露台。', mapUrl: 'https://maps.app.goo.gl/9uZ1G7ToTKvmokhi6' },
+          { id: 4032, time: '12:00', title: 'カフェ＆レストラン ザ・トーヤ', type: 'food', note: '午餐備案', mapUrl: 'https://maps.app.goo.gl/JkPFG7Xyr5Jhgy3Y9' },
+          { id: 10081, time: '12:00', title: 'Lake Hill Farm', type: 'food', note: '洞爺湖周邊的冰淇淋店，風景超美', mapUrl: 'https://maps.app.goo.gl/xxx' },
           { id: 404, time: '13:00', title: '湖底線路', type: 'spot', note: '水中軌道', mapUrl: 'https://maps.app.goo.gl/v5sPobPyWv3xF4C2A' },
-          { id: 405, time: '14:00', title: '洞爺湖八景', type: 'spot', note: '湖畔周邊設有充足的免費停車位供遊客使用。訪客推薦可以一邊泡免費足湯一邊享受愜意時光。', mapUrl:'https://maps.app.goo.gl/T56eL7j7EYwAFMrk8' },
-          { id: 406, time: '15:00', title: '洞爺湖 越後屋', type: 'spot', note: '訪客說店外停著主角摩托車適合拍照。訪客說買短版木刀才能放進大行李箱。', mapUrl:'https://maps.app.goo.gl/cSpKVxNRZ26Wbdy19' },
+          { id: 405, time: '14:00', title: '洞爺湖八景', type: 'spot', note: '湖畔周邊設有充足的免費停車位供遊客使用。訪客推薦可以一邊泡免費足湯一邊享受愜意時光。', mapUrl: 'https://maps.app.goo.gl/T56eL7j7EYwAFMrk8' },
+          { id: 406, time: '15:00', title: '洞爺湖 越後屋', type: 'spot', note: '訪客說店外停著主角摩托車適合拍照。訪客說買短版木刀才能放進大行李箱。', mapUrl: 'https://maps.app.goo.gl/cSpKVxNRZ26Wbdy19' },
           { id: 407, time: '16:00', title: 'The Lake Suite 湖之栖', type: 'hotel', note: '辦理入住，享受絕美溫泉與湖景' },
           { id: 408, time: '18:30', title: '飯店內用晚餐', type: 'food' }
-        ]
+        ],
+        backups: []
       },
       {
         dayId: 5, date: '03/09', title: '洞爺湖出發 ➡️ 登別 ➡️ 札幌',
         areaSummary: '洞爺湖 ➔ 登別地獄谷 ➔ 札幌市區大採購',
         mapQuery: '登別地獄谷',
         activities: [
-          { id: 502, time: '08:00', title: '飯店內用早餐', location: '', type: 'food', note: ''},
+          { id: 500, time: '08:00', title: '飯店內用早餐', location: '', type: 'food', note: '' },
           { id: 501, time: '09:30', title: '--------逛街備案----------搭乘接駁車', type: 'transport', transit: '車程約 1 小時 50 分鐘，直接回市區換取逛街時間' },
           { id: 502, time: '13:00', title: 'Granbell札幌酒店', location: '札幌市區', type: 'hotel', note: '放好行李準備大採購', mapUrl: 'https://maps.app.goo.gl/9YQGxmjyvmZeG9xQA' },
           { id: 503, time: '13:30', title: '午餐：一夜干與海鮮丼 できたて屋', location: '時計台店', type: 'food', note: '白飯可免費續碗一次，推薦淋上高湯做成茶泡飯', mapUrl: 'https://maps.app.goo.gl/r6MbGd7quxXc2YHF9' },
           { id: 504, time: '14:30', title: '狸小路商店街 / 百貨商圈採買', type: 'spot', note: '' },
-	        { id: 505, time: '19:30', title: '晚餐：涮涮鍋・壽喜燒 禪', location: '山口中央ビル 地下1階', type: 'food', note: '店家很熱門建議提前預約以免久候；店員會親切地幫忙烹煮第一輪肉品。', mapUrl: 'https://maps.app.goo.gl/upagKCwVTMXK5WXdA' },
-	        { id: 506, time: '10:15', title: '--------登別備案----------搭乘 JR 特急北斗號 (往登別)', type: 'transport', transit: '車程約 40 分鐘' },
+          { id: 505, time: '19:30', title: '晚餐：涮涮鍋・壽喜燒 禪', location: '山口中央ビル 地下1階', type: 'food', note: '店家很熱門建議提前預約以免久候；店員會親切地幫忙烹煮第一輪肉品。', mapUrl: 'https://maps.app.goo.gl/upagKCwVTMXK5WXdA' },
+          { id: 506, time: '10:15', title: '--------登別備案----------搭乘 JR 特急北斗號 (往登別)', type: 'transport', transit: '車程約 40 分鐘' },
           { id: 507, time: '11:00', title: 'JR 登別站', type: 'spot', note: '車站內有大型置物櫃，放好行李後轉乘道南巴士前往溫泉街', transit: '巴士車程約 15 分鐘' },
           { id: 508, time: '11:30', title: '登別地獄谷散策', type: 'spot', note: '沿著木棧道欣賞壯觀的火山地熱與硫磺煙霧景觀' },
           { id: 509, time: '13:00', title: '午餐：登別溫泉街', type: 'food', note: '推薦「溫泉市場」吃海鮮，或品嚐當地特色的閻魔炒麵' },
           { id: 510, time: '14:30', title: '搭乘巴士返回 JR 登別站', type: 'transport', note: '記得取回置物櫃的大行李' },
           { id: 511, time: '15:20', title: '搭乘 JR 特急前往札幌', type: 'transport', transit: '車程約 1 小時 20 分鐘 (可在車上補眠)' },
           { id: 512, time: '17:00', title: '入住 格蘭貝爾札幌酒店', location: '札幌市區', type: 'hotel', transit: '放好行李稍作休息' },
+        ],
+        backups: [
+          { id: 1204, time: '14:30', title: 'BARISTART COFFEE', location: '札幌大通／南1条', type: 'food', note: '超人氣拿鐵咖啡店，可自選北海道不同產地鮮奶', mapUrl: 'https://www.google.com/maps/search/?api=1&query=BARISTART+COFFEE+札幌' },
+          { id: 1205, time: '15:30', title: 'スターフルーツ札幌店', location: '二條市場旁', type: 'spot', note: '水果批發商，逛狸小路順路買草莓或水果回飯店吃', mapUrl: 'https://www.google.com/maps/search/?api=1&query=スターフルーツ札幌店' },
+          { id: 1002, time: '15:00', title: 'THE BUTTER', location: '札幌市區', type: 'food', note: '咖啡廳，可頌與奶油系糕點評價很好', mapUrl: 'https://maps.app.goo.gl/JvU2cijmK9aDUzdY7' },
+          { id: 1008, time: '16:00', title: 'SIROYA', location: '札幌市區', type: 'food', note: '咖啡廳，法吐', mapUrl: 'https://maps.app.goo.gl/wRSbpS4hduarpf2EA' },
+          { id: 1003, time: '18:30', title: 'うに丼専門店 凪～nagi～', location: '札幌市區', type: 'food', note: '海膽專賣店，想吃奢華海膽丼首選', mapUrl: 'https://maps.app.goo.gl/wvfzeCdHstFVtJUt6' }
         ]
       },
       {
-        dayId: 6,  date: '03/10',  title: '美瑛/富良野 (雪地自駕)方案',
+        dayId: 6, date: '03/10', title: '美瑛/富良野 (雪地自駕)方案',
         areaSummary: '旭川 ➔ 美瑛白金青池 ➔ 聖誕樹 ➔ 上富良野',
         mapQuery: '美瑛 白金青池',
         activities: [
-          {  id: 601,  time: '10:00',  title: '男山酒造資料館 / 高砂酒造',  type: 'spot',  note: '擇一參觀，駕駛請以水或甘酒代步' },
-          {  id: 602,  time: '11:45',  title: '旭川拉麵村/旭川當地美食',  type: 'food',  note: '午餐暖胃，吃飽再進入美瑛山區' },
-          {  id: 603,  time: '13:55',  title: '白金青池',  type: 'spot',  note: '冬季結冰積雪，主要欣賞寧靜的枯木雪景' },
-          {  id: 604,  time: '15:00',  title: 'Kita Kouboh (北工房)',  type: 'food',  note: '自家烘焙咖啡，下午茶休息' },
-          {  id: 605,  time: '16:15',  title: '聖誕樹 (Christmas Tree)',  type: 'spot',  note: '黃昏斜射光最美 ' },
-          {  id: 606,  time: '17:00',  title: '上富良野 日之出公園',  type: 'spot',  note: '【彈性備案】看愛之鐘與雪白盆地。若天色太暗或太累可省略此點掉頭' },
-          {  id: 607,  time: '18:45',  title: '返回旭川市區',  type: 'transport',  note: '夜間雪地視線較差！'},
-          {  id: 608, time: '19:30', title: '迴轉壽司 トリトン (Toriton)', location: '北8条光星店', type: 'food', note: '迴轉壽司備案1，抽號碼牌後可掃碼用 LINE 查看進度！', mapUrl: 'https://maps.app.goo.gl/XFEa9u5ahKQu9oQK8' },
-          {  id: 609, time: '19:30', title: 'なごやか亭 白石本通店', location: '白石本通店', type: 'food', note: '迴轉壽司備案2', mapUrl: 'https://maps.app.goo.gl/eqiBsQammfxFWWNu6' },
-          {  id: 610, time: '19:30', title: '回転寿司 根室花まる ココノススキノ店', location: '北8条光星店', type: 'food', note: '迴轉壽司備案3', mapUrl: 'https://maps.app.goo.gl/4jLJ5x7XyRyieep49' },
+          { id: 601, time: '10:00', title: '男山酒造資料館 / 高砂酒造', type: 'spot', note: '擇一參觀，駕駛請以水或甘酒代步' },
+          { id: 602, time: '11:45', title: '旭川拉麵村/旭川當地美食', type: 'food', note: '午餐暖胃，吃飽再進入美瑛山區' },
+          { id: 603, time: '13:55', title: '白金青池', type: 'spot', note: '冬季結冰積雪，主要欣賞寧靜的枯木雪景' },
+          { id: 604, time: '15:00', title: 'Kita Kouboh (北工房)', type: 'food', note: '自家烘焙咖啡，下午茶休息' },
+          { id: 605, time: '16:15', title: '聖誕樹 (Christmas Tree)', type: 'spot', note: '黃昏斜射光最美 ' },
+          { id: 606, time: '17:00', title: '上富良野 日之出公園', type: 'spot', note: '【彈性備案】看愛之鐘與雪白盆地。若天色太暗或太累可省略此點掉頭' },
+          { id: 607, time: '18:45', title: '返回旭川市區', type: 'transport', note: '夜間雪地視線較差！' },
+          { id: 608, time: '19:30', title: '迴轉壽司 トリトン (Toriton)', location: '北8条光星店', type: 'food', note: '迴轉壽司備案1，抽號碼牌後可掃碼用 LINE 查看進度！', mapUrl: 'https://maps.app.goo.gl/XFEa9u5ahKQu9oQK8' },
+          { id: 609, time: '19:30', title: 'なごやか亭 白石本通店', location: '白石本通店', type: 'food', note: '迴轉壽司備案2', mapUrl: 'https://maps.app.goo.gl/eqiBsQammfxFWWNu6' },
+          { id: 610, time: '19:30', title: '回転寿司 根室花まる ココノススキノ店', location: '薄野', type: 'food', note: '迴轉壽司備案3', mapUrl: 'https://maps.app.goo.gl/4jLJ5x7XyRyieep49' },
+        ],
+        backups: [
+          { id: 1206, time: '18:00', title: 'コーチャンフォー新川通り店', location: '札幌北區新川通', type: 'spot', note: '北海道超大型複合書店（文具、雜貨、咖啡），自駕回札幌順路超好逛', mapUrl: 'https://www.google.com/maps/search/?api=1&query=コーチャンフォー新川通り店' },
+          { id: 1102, time: '18:30', title: 'Workman Plus', location: '札幌 Mikaho 店', type: 'spot', note: '平價機能服飾（保暖防風衣物、雪鞋很適合隔天滑雪前補貨）', mapUrl: 'https://maps.app.goo.gl/yQsFm8y1GhDtksdC8' }
         ]
       },
       {
@@ -427,7 +501,9 @@ export class ItineraryComponent implements OnInit {
           { id: 706, time: '15:30', title: '返程', type: 'transport', transit: '搭乘巴士返回市區' },
           { id: 707, time: '19:00', title: '焼き鳥りぶれ', location: '薄野店 (居酒屋)', type: 'food', note: '晚餐備案1 ：好吃居酒屋，記得先預約', mapUrl: 'https://maps.app.goo.gl/pcwYXsKGmYJhTD7o6' },
           { id: 708, time: '19:00', title: 'やきとり おでん 然', location: '薄野店 (居酒屋)', type: 'food', note: '晚餐備案2 ：居酒屋', mapUrl: 'https://maps.app.goo.gl/mrAst6q7ArhbDSKE8' },
-
+        ],
+        backups: [
+          { id: 1207, time: '20:30', title: 'Ralse Mart', location: '札幌市區', type: 'spot', note: '北海道在地連鎖超市，滑完雪回市區採買零食飲料宵夜', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Ralse+Mart+札幌' }
         ]
       },
       {
@@ -444,6 +520,11 @@ export class ItineraryComponent implements OnInit {
           { id: 806, time: '14:30', title: 'Sorriso dell Orso', location: '義式雪糕店', type: 'food', note: '可以先試吃再挑選喜歡的口味，推薦品嚐香濃的焙茶口味' },
           { id: 808, time: '21:00', title: '海鮮炉端と焼鳥 しのぶれ すすきの店', location: '', type: 'food', note: '晚餐備案1，爐端燒居酒屋', mapUrl: 'https://maps.app.goo.gl/jk9bv7kDthndTPhi9' },
           { id: 809, time: '21:00', title: '炉ばた焼 ウタリ', location: '', type: 'food', note: '晚餐備案2，爐端燒居酒屋', mapUrl: 'https://maps.app.goo.gl/WftWQmq36M4yMKTv5' },
+        ],
+        backups: [
+          { id: 1208, time: '11:30', title: '魚屋の台所 (Sakanaya no Daidokoro)', location: '二條市場', type: 'food', note: '人氣海鮮丼／海膽丼餐廳，剛好可當這天午餐備案', mapUrl: 'https://www.google.com/maps/search/?api=1&query=魚屋の台所+札幌+二條市場' },
+          { id: 1006, time: '15:00', title: 'Smooch cafe', location: '札幌市區', type: 'food', note: '悠閒舒適的咖啡廳，逛街累了可休息', mapUrl: 'https://maps.app.goo.gl/zaD2s47n5AN6C5sM8' },
+          { id: 1103, time: '14:00', title: '(株)ナチュラルアイランド (Natural Island)', location: '札幌市區', type: 'spot', note: '北海道在地天然植萃保養品牌，護手霜與精油很推', mapUrl: 'https://maps.app.goo.gl/45EJ6tYeHurU8MGy7' }
         ]
       },
       {
@@ -460,42 +541,10 @@ export class ItineraryComponent implements OnInit {
           { id: 907, time: '19:55', title: '釜山金海機場 (PUS)', type: 'spot', note: '馬上轉機' },
           { id: 908, time: '21:50', title: '起飛', type: 'flight', transit: '' },
           { id: 909, time: '23:40', title: '桃園機場第一航廈', type: 'flight', transit: '降落' },
-        ]
-      },
-      {
-        dayId: 'E plan', date: 'eat', title: '食物備案都先放這',
-        areaSummary: '札幌大通 / 薄野周邊精選咖啡甜點美食',
-        mapQuery: '札幌 大通',
-        activities: [
-          { id: 1001, time: '09:00', title: 'Mermaid Coffee roasters', type: 'food', note: '大通站附近，店面復古有質感，手沖咖啡極佳', mapUrl: 'https://maps.app.goo.gl/q5uaaZp1bx6e2ptv7' },
-          { id: 1002, time: '10:00', title: 'THE BUTTER', type: 'food', note: '咖啡廳，可頌與奶油系糕點評價很好', mapUrl: 'https://maps.app.goo.gl/JvU2cijmK9aDUzdY7' },
-          { id: 1003, time: '11:00', title: 'うに丼専門店 凪～nagi～', type: 'food', note: '海膽專賣店，想吃奢華海膽丼首選', mapUrl: 'https://maps.app.goo.gl/wvfzeCdHstFVtJUt6' },
-          { id: 1004, time: '12:00', title: '海膽専門店 世壱屋 札幌薄野店', type: 'food', note: '另一家超強海膽丼備案 (五種海膽比較)', mapUrl: 'https://maps.app.goo.gl/MESb3TshUkUFETTQ6' },
-          { id: 1005, time: '13:00', title: 'Lumiere et ombre', type: 'food', note: '精緻的高級巧克力甜點店，適合買禮盒或下午茶', mapUrl: 'https://maps.app.goo.gl/y9jA9t4kprNrsVmL9' },
-          { id: 1006, time: '14:00', title: 'Smooch cafe', type: 'food', note: '悠閒舒適的咖啡廳', mapUrl: 'https://maps.app.goo.gl/zaD2s47n5AN6C5sM8' },
-          { id: 1007, time: '15:00', title: '北大マルシェCafé&Labo', type: 'food', note: '北海道大學內，使用北大農場牛奶製成的甜點', mapUrl: 'https://maps.app.goo.gl/S3EsPCBjrAvXLNpS8' },
-          { id: 1008, time: '16:00', title: 'SIROYA', type: 'food', note: '咖啡廳，法吐', mapUrl: 'https://maps.app.goo.gl/wRSbpS4hduarpf2EA' },
-          { id: 1006, time: '17:00', title: 'カキ小屋ルンゴカーニバル', type: 'food', note: '生蠔小屋', mapUrl: 'https://maps.app.goo.gl/LYssVTjjDMWJMxQq5' },
-          // { id: 1007, time: '11:00', title: '', type: 'food', note: '咖啡廳', mapUrl: '' },
-          // { id: 1008, time: '12:00', title: '', type: 'food', note: '咖啡廳', mapUrl: '' },
-        ]
-      },
-      {
-        dayId: 'S plan', date: 'shop', title: '購物其他清單',
-        areaSummary: '札幌市區 / 狸小路推薦購物清單',
-        mapQuery: '狸小路商店街 札幌',
-        activities: [
-          { id: 1101, time: '09:00', title: 'プロテイン専門店 エゾボリック 札幌大通店', type: 'spot', note: '運動營養補給品商店', mapUrl: 'https://maps.app.goo.gl/XTTy83AwoFB2AtZ37' },
-          { id: 1102, time: '10:00', title: 'Workman Plus', type: 'spot', note: '札幌 Mikaho 店 - 日本超紅平價機能服飾 (保暖防風衣物、雪鞋很適合滑雪客)', mapUrl: 'https://maps.app.goo.gl/yQsFm8y1GhDtksdC8' },
-          { id: 1103, time: '11:00', title: '(株)ナチュラルアイランド (Natural Island)', type: 'spot', note: '北海道在地天然植萃保養品牌，護手霜與精油很推', mapUrl: 'https://maps.app.goo.gl/45EJ6tYeHurU8MGy7' },
-          { id: 1104, time: '12:00', title: '札幌農學校', type: 'spot', note: 'JR 札幌站有店，必買北海道牛奶餅乾', mapUrl: 'https://maps.app.goo.gl/DcEKGxiAM9GyfpvF8' }
-          // { id: 1102, time: '10:00', title: '', type: 'spot', note: '', mapUrl: '' },
-          // { id: 1103, time: '11:00', title: '', type: 'spot', note: '', mapUrl: '' },
-          // { id: 1104, time: '12:00', title: '', type: 'spot', note: '', mapUrl: '' },
-          // { id: 1105, time: '09:00', title: '', type: 'spot', note: '', mapUrl: '' },
-          // { id: 1106, time: '10:00', title: '', type: 'spot', note: '', mapUrl: '' },
-          // { id: 1107, time: '11:00', title: '', type: 'spot', note: '', mapUrl: '' },
-          // { id: 1108, time: '12:00', title: '', type: 'spot', note: '', mapUrl: '' },
+        ],
+        backups: [
+          { id: 1209, time: '10:00', title: 'Hokkaido Shikisaikan NO 1. Store (北海道四季彩館)', location: 'JR 札幌站', type: 'spot', note: '紀念品伴手禮商店，搭車去機場前一站買齊', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Hokkaido+Shikisaikan+NO+1.+Store+札幌' },
+          { id: 1210, time: '10:15', title: 'Lupicia', location: '札幌站／大通', type: 'spot', note: '人氣茶葉專賣店，北海道限定風味茶很適合當伴手禮', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Lupicia+札幌' }
         ]
       }
     ];
