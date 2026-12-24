@@ -12,8 +12,9 @@ export class AppComponent implements OnInit {
   @ViewChild('mainScroll') mainScroll?: ElementRef<HTMLElement>;
   @ViewChild('subPageScroll') subPageScroll?: ElementRef<HTMLElement>;
 
-  isSplash = true;
-  showSplash = true;
+  // 開場動畫狀態（暫時註解測試用）
+  // isSplash = true;
+  // showSplash = true;
   isMoreOpen = false;
   showScrollTop = false;
 
@@ -42,16 +43,17 @@ export class AppComponent implements OnInit {
 
   ngOnInit() {
     this.updateThemeColor();
-    setTimeout(() => {
-      this.isSplash = false;
-      setTimeout(() => {
-        this.showSplash = false;
-        this.updateThemeColor();
-      }, 750);
-    }, 500);
+    // 開場動畫計時器（暫時註解測試用）
+    // setTimeout(() => {
+    //   this.isSplash = false;
+    //   setTimeout(() => {
+    //     this.showSplash = false;
+    //     this.updateThemeColor();
+    //   }, 750);
+    // }, 500);
   }
 
-  // 共用：監聽主畫面與「其他」子功能頁滾動，決定是否顯示 TOP 按鈕
+  // 共用：監聽主頁與「其他」子功能頁滾動，決定是否顯示 TOP 按鈕
   onScroll(event: Event) {
     const el = event.target as HTMLElement;
     this.showScrollTop = (el?.scrollTop || 0) > 220;
