@@ -1,4 +1,4 @@
-<div class="space-y-5 pb-32 animate-fade-in relative">
+<div class="space-y-5 pb-32 animate-fade-in relative w-full max-w-full overflow-x-hidden">
 
   <!-- 標題與進度列 -->
   <div>
@@ -24,12 +24,12 @@
     </div>
   </div>
 
-  <!-- 新增物品輸入區 (加高 h-12，讓手指更好點擊) -->
-  <div class="flex gap-2">
+  <!-- 新增物品輸入區 (加高 h-12，讓手指更好點擊；min-w-0 避免手機版 flex input 爆版) -->
+  <div class="flex items-center gap-2 w-full min-w-0">
     <input #newItem (keyup.enter)="add(newItem)" type="text" placeholder="還需要帶什麼呢？..."
-           class="flex-1 h-12 bg-white border border-slate-200 rounded-md px-4 text-base text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 shadow-sm transition-all">
-    <button (click)="add(newItem)"
-            class="h-12 px-4 bg-blue-400 text-white rounded-md text-base font-bold shadow-md shadow-blue-400/20 active:scale-95 transition-transform shrink-0">
+           class="flex-1 min-w-0 w-full h-12 bg-white border border-slate-200 rounded-md px-3.5 text-base text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 shadow-sm transition-all">
+    <button type="button" (click)="add(newItem)"
+            class="h-12 px-4 bg-blue-400 text-white rounded-md text-base font-bold shadow-md shadow-blue-400/20 active:scale-95 transition-transform shrink-0 whitespace-nowrap">
       加入
     </button>
   </div>
@@ -48,8 +48,8 @@
          class="flex items-center justify-between p-4 cursor-pointer active:bg-slate-50 transition-colors"
          [ngClass]="{'border-b border-slate-100': !last}">
 
-      <!-- 左側：打勾框框 + 文字 (加上 flex-1 確保佔滿剩餘空間) -->
-      <div class="flex items-center gap-4 flex-1">
+      <!-- 左側：打勾框框 + 文字 (加上 flex-1 min-w-0 確保佔滿剩餘空間且不撐爆版面) -->
+      <div class="flex items-center gap-4 flex-1 min-w-0">
 
         <!-- 明顯的打勾方塊 (放大為 w-6 h-6) -->
         <div class="w-6 h-6 rounded-md border-2 flex items-center justify-center transition-colors duration-200 shrink-0"
@@ -60,7 +60,7 @@
         </div>
 
         <!-- 物品名稱 -->
-        <span class="text-base transition-all duration-200"
+        <span class="text-base transition-all duration-200 break-words min-w-0"
               [ngClass]="item.done ? 'text-slate-400 line-through' : 'text-slate-700 font-medium'">
           {{ item.text }}
         </span>

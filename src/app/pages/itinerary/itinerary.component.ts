@@ -368,7 +368,8 @@ export class ItineraryComponent implements OnInit, OnDestroy {
         areaSummary: '札幌 🚆 小樽運河 ➔ 堺町通 ➔ 朝里海景',
         mapQuery: '小樽運河',
         activities: [
-          { id: 201, time: '09:00', title: '搭乘 JR 前往小樽', type: 'transport', note: '去程坐右側看海' },
+          { id: 201, time: '08:00', title: '搭乘 JR 前往小樽', type: 'transport', note: '去程坐右側看海' },
+          { id: 209, time: '09:00', title: '朝里站', type: 'spot', note: '絕美的日劇海景車站場景', mapUrl: 'https://maps.app.goo.gl/DCdP6iV4AjPsGswS8' },
           { id: 202, time: '10:00', title: '鱗友朝市', type: 'food', note: '早午餐備案：推薦中沖水產活帝王蟹，但需注意過中午可能收攤', mapUrl: 'https://maps.app.goo.gl/5eg9PLHi7W1TAkoa8' },
           { id: 203, time: '11:30', title: '三角市場', type: 'food', note: '早午餐備案：海鮮丼熱門選擇', mapUrl: 'https://maps.app.goo.gl/d2X7ykE2e5cxshe87' },
           { id: 204, time: '13:00', title: '船見坂', type: 'spot', note: '順路步行上坡道遠眺海景', mapUrl: 'https://maps.app.goo.gl/mC6B6J7SKiJKsNXA6' },
@@ -380,8 +381,7 @@ export class ItineraryComponent implements OnInit, OnDestroy {
           { id: 20505, time: '14:00', title: 'ポプラファーム小樽店', type: 'spot', note: '哈蜜瓜冰淇淋', mapUrl: 'https://maps.app.goo.gl/vK954knXy69Lg6Af9' },
           { id: 206, time: '15:00', title: '堺町通商店街 / 北一硝子', type: 'spot', note: '推薦 LeTAO 與北菓樓甜點，多數店家傍晚打烊', mapUrl: 'https://maps.app.goo.gl/dRNG8HQEufT7xwGY6' },
           { id: 207, time: '16:00', title: '小樽蒸汽鐘', type: 'spot', note: '每 15 分鐘噴出蒸汽，十字路口對面拍攝能將音樂盒堂完整同框', mapUrl: 'https://maps.app.goo.gl/rh22zkqY5pK1yvkH8' },
-          { id: 208, time: '16:30', title: '搭 JR 準備回程 (短暫停留朝里)', type: 'transport', note: '回程記得坐左側看夕陽海景' },
-          { id: 209, time: '17:30', title: '朝里站', type: 'spot', note: '絕美的日劇海景車站場景，拍完照搭下一班車回札幌', mapUrl: 'https://maps.app.goo.gl/DCdP6iV4AjPsGswS8' },
+          { id: 208, time: '17:30', title: '搭 JR 準備回程', type: 'transport', note: '回程記得坐左側看夕陽海景' },
           { id: 210, time: '19:00', title: '晚餐：湯咖哩 奧芝商店', location: '時計台店', type: 'food', note: '需現場排隊，時計台分店人潮較少', mapUrl: 'https://maps.app.goo.gl/zzx5RzmxH1rVmcB67' },
         ],
         backups: [

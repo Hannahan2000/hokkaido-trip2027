@@ -2,8 +2,8 @@
 
   <!-- 0. 開場全螢幕動畫（獨立覆蓋層，退場後直接從 DOM 移除，絕不擋住點擊） -->
   <div *ngIf="showSplash"
-       class="fixed inset-0 w-full h-full flex items-center justify-center text-white transition-all duration-700 ease-in-out"
-       style="background-color: #60a5fa; z-index: 100;"
+       class="fixed inset-x-0 bottom-0 w-full flex items-center justify-center text-white transition-all duration-700 ease-in-out"
+       style="top: env(safe-area-inset-top, 0px); background-color: #60a5fa; z-index: 100;"
        [style.opacity]="isSplash ? '1' : '0'"
        [style.transform]="isSplash ? 'translateY(0)' : 'translateY(-100%)'"
        [style.pointer-events]="isSplash ? 'auto' : 'none'">
@@ -20,7 +20,7 @@
   <!-- 2. 主內容區（主分頁內容） -->
   <main #mainScroll
         (scroll)="onScroll($event)"
-        class="flex-1 min-h-0 overflow-y-auto px-4"
+        class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4"
         style="-webkit-overflow-scrolling: touch;">
     <div class="pt-3">
       <router-outlet></router-outlet>
@@ -32,7 +32,8 @@
   <!-- 3. 「其他」滑入抽屜（點 Footer 的「其他」從右側滑入） -->
   <div class="fixed bottom-0 w-full flex flex-col bg-slate-50"
        style="z-index: 40; top: env(safe-area-inset-top, 0px); transition: left 0.35s cubic-bezier(0.2,0.8,0.2,1);"
-       [style.left]="isMoreOpen ? '0' : '100%'">
+       [style.left]="isMoreOpen ? '0' : '100%'"
+       [style.pointer-events]="isMoreOpen ? 'auto' : 'none'">
 
     <!-- 僅保留一顆收合按鈕 -->
     <div class="px-4 pt-3 flex items-center">
@@ -84,7 +85,7 @@
 
       <!-- 購物清單 -->
       <button type="button" (click)="openSubPage('shopping')"
-              class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col items-center gap-2 text-slate-700 active:scale-95 transition-transform col-span-2">
+              class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col items-center gap-2 text-slate-700 active:scale-95 transition-transform">
         <svg class="w-6 h-6 text-[#003153]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
         </svg>
@@ -96,10 +97,11 @@
   <!-- 4. 「其他」子功能滑入層（點選其他裡的功能時，從右側滑入顯示；點標題左側按鈕滑出回到「其他」） -->
   <div class="fixed bottom-0 w-full flex flex-col bg-slate-50"
        style="z-index: 45; top: env(safe-area-inset-top, 0px); transition: left 0.35s cubic-bezier(0.2,0.8,0.2,1);"
-       [style.left]="isSubPageOpen ? '0' : '100%'">
+       [style.left]="isSubPageOpen ? '0' : '100%'"
+       [style.pointer-events]="isSubPageOpen ? 'auto' : 'none'">
     <div #subPageScroll
          (scroll)="onScroll($event)"
-         class="flex-1 min-h-0 overflow-y-auto px-4 pt-3"
+         class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pt-3"
          style="-webkit-overflow-scrolling: touch;">
       <ng-container [ngSwitch]="activeSubPage">
         <app-flight *ngSwitchCase="'flight'" [showBack]="true" (close)="closeSubPage()"></app-flight>
@@ -140,7 +142,8 @@
 
     <!-- 主畫面 -->
     <button type="button" routerLink="/home" routerLinkActive #rlaHome="routerLinkActive"
-            [ngStyle]="rlaHome.isActive && !isMoreOpen && !isMoreRoute
+            (click)="closeMoreAll()"
+            [ngStyle]="rlaHome.isActive && !isMoreOpen && !isSubPageOpen && !isMoreRoute
               ? { 'background-color': '#ffffff', 'color': '#003153' }
               : { 'background-color': 'transparent', 'color': 'rgba(255,255,255,0.78)' }"
             class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full transition-all">
@@ -152,7 +155,8 @@
 
     <!-- 行程 -->
     <button type="button" routerLink="/itinerary" routerLinkActive #rlaItin="routerLinkActive"
-            [ngStyle]="rlaItin.isActive && !isMoreOpen && !isMoreRoute
+            (click)="closeMoreAll()"
+            [ngStyle]="rlaItin.isActive && !isMoreOpen && !isSubPageOpen && !isMoreRoute
               ? { 'background-color': '#ffffff', 'color': '#003153' }
               : { 'background-color': 'transparent', 'color': 'rgba(255,255,255,0.78)' }"
             class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full transition-all">
@@ -164,7 +168,8 @@
 
     <!-- 記帳 -->
     <button type="button" routerLink="/ledger" routerLinkActive #rlaLedger="routerLinkActive"
-            [ngStyle]="rlaLedger.isActive && !isMoreOpen && !isMoreRoute
+            (click)="closeMoreAll()"
+            [ngStyle]="rlaLedger.isActive && !isMoreOpen && !isSubPageOpen && !isMoreRoute
               ? { 'background-color': '#ffffff', 'color': '#003153' }
               : { 'background-color': 'transparent', 'color': 'rgba(255,255,255,0.78)' }"
             class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full transition-all">
@@ -176,7 +181,8 @@
 
     <!-- 翻譯 -->
     <button type="button" routerLink="/translate" routerLinkActive #rlaTrans="routerLinkActive"
-            [ngStyle]="rlaTrans.isActive && !isMoreOpen && !isMoreRoute
+            (click)="closeMoreAll()"
+            [ngStyle]="rlaTrans.isActive && !isMoreOpen && !isSubPageOpen && !isMoreRoute
               ? { 'background-color': '#ffffff', 'color': '#003153' }
               : { 'background-color': 'transparent', 'color': 'rgba(255,255,255,0.78)' }"
             class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full transition-all">
@@ -187,8 +193,8 @@
     </button>
 
     <!-- 其他 -->
-    <button type="button" (click)="isMoreOpen = !isMoreOpen"
-            [ngStyle]="isMoreOpen || isMoreRoute
+    <button type="button" (click)="toggleMore()"
+            [ngStyle]="isMoreOpen || isSubPageOpen || isMoreRoute
               ? { 'background-color': '#ffffff', 'color': '#003153' }
               : { 'background-color': 'transparent', 'color': 'rgba(255,255,255,0.78)' }"
             class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full transition-all">

@@ -31,8 +31,7 @@ export class AppComponent implements OnInit {
       if (event instanceof NavigationEnd) {
         const url = event.urlAfterRedirects.split('?')[0];
         this.isMoreRoute = this.moreRoutes.some(r => url.startsWith(r));
-        this.isMoreOpen = false;
-        this.showScrollTop = false;
+        this.closeMoreAll();
         if (this.mainScroll?.nativeElement) {
           this.mainScroll.nativeElement.scrollTop = 0;
         }
@@ -42,10 +41,12 @@ export class AppComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.updateThemeColor();
     setTimeout(() => {
       this.isSplash = false;
       setTimeout(() => {
         this.showSplash = false;
+        this.updateThemeColor();
       }, 750);
     }, 500);
   }
@@ -69,6 +70,7 @@ export class AppComponent implements OnInit {
   // 點底部導覽列「其他」
   toggleMore() {
     if (this.isSubPageOpen) {
+      this.isMoreOpen = true;
       this.closeSubPage();
       return;
     }
@@ -88,6 +90,7 @@ export class AppComponent implements OnInit {
       clearTimeout(this.subPageCloseTimer);
       this.subPageCloseTimer = null;
     }
+    this.isMoreOpen = true;
     this.activeSubPage = page;
     this.showScrollTop = false;
     if (this.subPageScroll?.nativeElement) {
@@ -122,12 +125,16 @@ export class AppComponent implements OnInit {
     const pageColor = '#f8fafc';
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', topColor);
+      // 先輕微切換再設回純白，強制 iOS Safari / PWA 重新套用白色狀態列
+      metaTheme.setAttribute('content', '#fefefe');
+      requestAnimationFrame(() => {
+        metaTheme.setAttribute('content', topColor);
+      });
     }
     const splitBg = `linear-gradient(to bottom, ${topColor} 0%, ${topColor} 20%, ${pageColor} 20%, ${pageColor} 100%)`;
-    document.documentElement.style.backgroundColor = pageColor;
+    document.documentElement.style.backgroundColor = topColor;
     document.documentElement.style.backgroundImage = splitBg;
-    document.body.style.backgroundColor = pageColor;
+    document.body.style.backgroundColor = topColor;
     document.body.style.backgroundImage = splitBg;
   }
 }
